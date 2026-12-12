@@ -72,6 +72,7 @@ describe("equipment API", () => {
     const id = await createEquipment(ctx, admin.cookie);
     const window = { startsAt: "2030-01-16T08:00:00Z", endsAt: "2030-01-16T12:00:00Z", reason: "Lamp replacement" };
 
+    expect((await call("POST", `/api/equipment/${id}/maintenance`, alice.cookie, window)).statusCode).toBe(403);
     const created = await call("POST", `/api/equipment/${id}/maintenance`, admin.cookie, window);
     expect(created.statusCode).toBe(201);
     expect(created.json().window).toMatchObject({
