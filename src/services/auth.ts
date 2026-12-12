@@ -50,11 +50,7 @@ export class AuthService {
     return { user, session: this.startSession(user.id) };
   }
 
-  async changePassword(
-    user: User,
-    currentPassword: string,
-    newPassword: string,
-  ): Promise<{ user: User; session: IssuedSession }> {
+  async changePassword(user: User, currentPassword: string, newPassword: string): Promise<IssuedSession> {
     const found = this.users.findByEmail(user.email);
     if (!found || !(await verifyPassword(currentPassword, found.passwordHash))) {
       throw new ValidationError({ currentPassword: "Current password is incorrect" });
@@ -64,7 +60,7 @@ export class AuthService {
     }
     this.users.setPasswordHash(user.id, await hashPassword(newPassword));
     this.sessions.deleteForUser(user.id);
-    return { user: found, session: this.startSession(user.id) };
+    return this.startSession(user.id);
   }
 
   startSession(userId: number): IssuedSession {
