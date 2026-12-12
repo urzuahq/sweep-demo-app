@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 const scrypt = promisify(scryptCallback) as (password: string, salt: Buffer, keylen: number, options: object) => Promise<Buffer>;
 
 const KEY_LENGTH = 64;
-const COST = 4096;
+const COST = 16384;
 const BLOCK_SIZE = 8;
 const PARALLELISM = 1;
 
