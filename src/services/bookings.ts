@@ -81,16 +81,15 @@ export class BookingService {
   }
 
   listForUser(user: User, scope: BookingScope = "all"): BookingDetail[] {
-    return this.bookings.list({ ...this.filterForScope(scope), userId: user.id });
+    return this.bookings.list({ ...this.scopeFilter(scope), userId: user.id });
   }
 
   listAll(scope: BookingScope = "all"): BookingDetail[] {
-    return this.bookings.list(this.filterForScope(scope));
+    return this.bookings.list(this.scopeFilter(scope));
   }
 
-  private filterForScope(scope: BookingScope): BookingFilter {
-    if (scope === "all") return {};
-    return { status: "confirmed", from: this.now().toISOString() };
+  private scopeFilter(scope: BookingScope): BookingFilter {
+    return scope === "upcoming" ? { status: "confirmed", from: this.now().toISOString() } : {};
   }
 
   schedule(equipmentId: number): BookingDetail[] {
@@ -106,7 +105,7 @@ export class BookingService {
     if (new Date(booking.startsAt).getTime() <= this.now().getTime()) {
       throw new ConflictError("Bookings that have started can no longer be changed");
     }
-    return this.bookings.updateNote(id, note) as Booking;
+    return this.bookings.updateNote(booking, note) as Booking;
   }
 
   cancel(user: User, id: number): Booking {
