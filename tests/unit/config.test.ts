@@ -21,7 +21,7 @@ describe("loadConfig", () => {
 
   it("caps the session lifetime at 30 days", () => {
     expect(MAX_SESSION_TTL_HOURS).toBe(720);
-    expect(loadConfig({ SESSION_TTL_HOURS: "24" }).sessionTtlHours).toBe(24);
+    expect(loadConfig({ SESSION_TTL_HOURS: "720" }).sessionTtlHours).toBe(720);
     expect(() => loadConfig({ SESSION_TTL_HOURS: "721" })).toThrow(/SESSION_TTL_HOURS must be at most 720/);
     expect(() => loadConfig({ SESSION_TTL_HOURS: "8760" })).toThrow(/SESSION_TTL_HOURS/);
   });
