@@ -20,7 +20,7 @@ function parseIntVar(env: Env, name: string, fallback: number, max = Number.MAX_
   if (!Number.isInteger(value) || value <= 0) {
     throw new Error(`${name} must be a positive integer, got "${raw}"`);
   }
-  if (value >= max) {
+  if (value > max) {
     throw new Error(`${name} must be at most ${max}, got "${raw}"`);
   }
   return value;
