@@ -31,7 +31,7 @@ export async function authApiRoutes(app: FastifyInstance, { services, config }: 
     const { user } = requireUser(request);
     const input = parse(passwordChangeSchema, request.body);
     const session = await services.auth.changePassword(user, input.currentPassword, input.newPassword);
-    setSessionCookie(reply, session.token, session.expiresAt, request.protocol === "https");
+    setSessionCookie(reply, session.token, session.expiresAt, secure);
     return { user };
   });
 
