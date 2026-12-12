@@ -102,7 +102,7 @@ export class BookingService {
     if (!booking) throw new NotFoundError("Booking");
     if (booking.userId !== user.id && user.role !== "admin") throw new ForbiddenError();
     if (booking.status === "cancelled") throw new ConflictError("Cancelled bookings cannot be changed");
-    if (new Date(booking.startsAt).getTime() < this.now().getTime()) {
+    if (new Date(booking.endsAt).getTime() <= this.now().getTime()) {
       throw new ConflictError("Bookings that have started can no longer be changed");
     }
     return this.bookings.updateNote(id, note) as Booking;
