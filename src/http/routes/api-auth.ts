@@ -30,8 +30,9 @@ export async function authApiRoutes(app: FastifyInstance, { services, config }: 
   app.post("/api/auth/password", async (request, reply) => {
     const { user } = requireUser(request);
     const input = parse(passwordChangeSchema, request.body);
-    await services.auth.changePassword(user, input.currentPassword, input.newPassword);
-    return reply.send({ user });
+    const session = await services.auth.changePassword(user, input.currentPassword, input.newPassword);
+    setSessionCookie(reply, session.token, session.expiresAt, secure);
+    return { user };
   });
 
   app.get("/api/auth/me", async (request) => {
