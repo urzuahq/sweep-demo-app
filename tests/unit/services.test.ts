@@ -55,8 +55,10 @@ describe("AuthService", () => {
     await expect(services.auth.login("nobody@example.test", "0123456789")).rejects.toBeInstanceOf(UnauthorizedError);
   });
 
-  it("changes passwords and ends older sessions", async () => {
+  it("changes passwords only with the current one", async () => {
     const existing = services.auth.startSession(alice.id);
+    await expect(services.auth.changePassword(alice, "wrong password", "a-new-password")).rejects.toBeInstanceOf(ValidationError);
+    expect(services.auth.resolveSession(existing.token)?.user.id).toBe(alice.id);
     const session = await services.auth.changePassword(alice, "0123456789", "a-new-password");
     expect(services.auth.resolveSession(session.token)?.user.id).toBe(alice.id);
     expect(services.auth.resolveSession(existing.token)).toBeUndefined();
