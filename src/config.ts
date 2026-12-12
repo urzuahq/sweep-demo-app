@@ -9,15 +9,19 @@ export interface Config {
 }
 
 export const DEV_SESSION_SECRET = "dev-only-not-a-real-secret-0000000000";
+export const MAX_SESSION_TTL_HOURS = 24 * 30;
 
 type Env = Record<string, string | undefined>;
 
-function parseIntVar(env: Env, name: string, fallback: number): number {
+function parseIntVar(env: Env, name: string, fallback: number, max?: number): number {
   const raw = env[name];
   if (raw === undefined || raw === "") return fallback;
   const value = Number(raw);
   if (!Number.isInteger(value) || value <= 0) {
     throw new Error(`${name} must be a positive integer, got "${raw}"`);
+  }
+  if (max !== undefined && value > max) {
+    throw new Error(`${name} must be at most ${max}, got "${raw}"`);
   }
   return value;
 }
@@ -32,11 +36,11 @@ export function loadConfig(env: Env = process.env): Config {
 
   return {
     nodeEnv,
-    host: env.HOST || "127.0.0.1",
+    host: env.HOST || "0.0.0.0",
     port: parseIntVar(env, "PORT", 3000),
     databasePath: env.DATABASE_PATH || "data/app.db",
     sessionSecret,
-    sessionTtlHours: parseIntVar(env, "SESSION_TTL_HOURS", 24 * 7),
+    sessionTtlHours: parseIntVar(env, "SESSION_TTL_HOURS", 24 * 7, MAX_SESSION_TTL_HOURS),
     logLevel: env.LOG_LEVEL || (nodeEnv === "test" ? "silent" : "info"),
   };
 }
