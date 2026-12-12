@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEV_SESSION_SECRET, loadConfig } from "../../src/config.js";
+import { DEV_SESSION_SECRET, loadConfig, MAX_SESSION_TTL_HOURS } from "../../src/config.js";
 
 describe("loadConfig", () => {
   it("uses development defaults", () => {
@@ -17,6 +17,13 @@ describe("loadConfig", () => {
   it("rejects an invalid port", () => {
     expect(() => loadConfig({ PORT: "abc" })).toThrow(/PORT/);
     expect(() => loadConfig({ PORT: "-1" })).toThrow(/PORT/);
+  });
+
+  it("caps the session lifetime at 30 days", () => {
+    expect(MAX_SESSION_TTL_HOURS).toBe(720);
+    expect(loadConfig({ SESSION_TTL_HOURS: "24" }).sessionTtlHours).toBe(24);
+    expect(() => loadConfig({ SESSION_TTL_HOURS: "721" })).toThrow(/SESSION_TTL_HOURS must be at most 720/);
+    expect(() => loadConfig({ SESSION_TTL_HOURS: "8760" })).toThrow(/SESSION_TTL_HOURS/);
   });
 
   it("refuses the default secret in production", () => {
