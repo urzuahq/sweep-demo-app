@@ -153,8 +153,11 @@ describe("PATCH /api/bookings/:id", () => {
     expect(blank.json().booking.note).toBe("");
   });
 
-  it("requires sign-in and lets admins edit", async () => {
+  it("is limited to the owner and admins", async () => {
     const created = (await book(alice.cookie, "2030-01-15T10:00:00Z", "2030-01-15T11:00:00Z", { note: "Demo" })).json().booking;
+    const asBob = await patch(bob.cookie, created.id, { note: "mine now" });
+    expect(asBob.statusCode).toBe(403);
+    expect(await noteOf(created.id)).toBe("Demo");
     expect((await patch(admin.cookie, created.id, { note: "Moved to room 3" })).statusCode).toBe(200);
     const anonymous = await ctx.app.inject({ method: "PATCH", url: `/api/bookings/${created.id}`, payload: { note: "x" } });
     expect(anonymous.statusCode).toBe(401);
