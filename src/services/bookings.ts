@@ -111,8 +111,7 @@ export class BookingService {
   }
 
   collect(user: User, id: number): Booking {
-    const booking = this.bookings.getById(id);
-    if (!booking) throw new NotFoundError("Booking");
+    const booking = this.owned(user, id);
     if (booking.status !== "confirmed") throw new ConflictError("Cancelled bookings cannot be collected");
     if (booking.collectedAt) throw new ConflictError("This booking has already been collected");
     const now = this.now();
