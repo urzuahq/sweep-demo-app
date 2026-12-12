@@ -167,6 +167,15 @@ describe("PATCH /api/bookings/:id", () => {
     expect(view.json().booking.note).toBe("Moved to room 3");
   });
 
+  it("refuses cancelled bookings and leaves them unchanged", async () => {
+    const created = (await book(alice.cookie, "2030-01-16T10:00:00Z", "2030-01-16T11:00:00Z", { note: "Demo" })).json().booking;
+    await ctx.app.inject({ method: "DELETE", url: `/api/bookings/${created.id}`, headers: { cookie: alice.cookie } });
+    const response = await patch(alice.cookie, created.id, { note: "x" });
+    expect(response.statusCode).toBe(409);
+    expect(response.json().error.message).toMatch(/Cancelled/);
+    expect(await noteOf(created.id)).toBe("Demo");
+  });
+
   it("refuses bookings from their exact start time", async () => {
     const created = (await book(alice.cookie, "2030-01-15T10:00:00Z", "2030-01-15T11:00:00Z", { note: "Demo" })).json().booking;
     ctx.clock.now = new Date("2030-01-15T09:59:59Z");
