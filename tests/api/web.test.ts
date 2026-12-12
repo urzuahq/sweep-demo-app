@@ -219,6 +219,57 @@ describe("booking through the UI", () => {
   });
 });
 
+describe("calendar download", () => {
+  const form = { equipmentId: "", startsAt: "2030-01-15T10:00", endsAt: "2030-01-15T11:00", note: "Bring the tripod" };
+
+  async function bookAsAlice(): Promise<string> {
+    await post("/bookings", alice.cookie, { ...form, equipmentId: String(equipmentId) });
+    const list = (await get("/bookings", alice.cookie)).body;
+    const match = /href="\/bookings\/(\d+)\/calendar\.ics"/.exec(list);
+    expect(list).toContain("Add to calendar<span class=\"visually-hidden\"> (Projector <A>)</span>");
+    return match?.[1] as string;
+  }
+
+  it("serves an event for the owner and admins", async () => {
+    const id = await bookAsAlice();
+    const response = await get(`/bookings/${id}/calendar.ics`, alice.cookie);
+    expect(response.statusCode).toBe(200);
+    expect(response.headers["content-type"]).toBe("text/calendar; charset=utf-8");
+    expect(response.headers["content-disposition"]).toBe(`attachment; filename="booking-${id}.ics"`);
+    expect(response.body).toContain("DTSTART:20300115T100000Z\r\n");
+    expect(response.body).toContain("SUMMARY:Projector <A>\r\n");
+    expect(response.body).toContain("DESCRIPTION:Bring the tripod\r\n");
+    expect((await get(`/bookings/${id}/calendar.ics`, admin.cookie)).statusCode).toBe(200);
+  });
+
+  it("hides other people's bookings and cancelled ones", async () => {
+    const id = await bookAsAlice();
+    expect((await get(`/bookings/${id}/calendar.ics`, bob.cookie)).statusCode).toBe(403);
+    expect((await get(`/bookings/${id}/calendar.ics`)).statusCode).toBe(302);
+    expect((await get("/bookings/999/calendar.ics", alice.cookie)).statusCode).toBe(404);
+
+    await post(`/bookings/${id}/cancel`, alice.cookie, {});
+    expect((await get(`/bookings/${id}/calendar.ics`, alice.cookie)).statusCode).toBe(409);
+    expect((await get("/bookings?scope=all", alice.cookie)).body).not.toContain("calendar.ics");
+  });
+
+  it("offers the link only until the booking starts", async () => {
+    const id = await bookAsAlice();
+    ctx.clock.now = new Date("2030-01-15T09:59:00Z");
+    expect((await get("/bookings", alice.cookie)).body).toContain(`/bookings/${id}/calendar.ics`);
+    ctx.clock.now = new Date("2030-01-15T10:00:00Z");
+    expect((await get("/bookings?scope=all", alice.cookie)).body).not.toContain("calendar.ics");
+  });
+
+  it("leaves out the description when there is no note", async () => {
+    await post("/bookings", alice.cookie, { ...form, equipmentId: String(equipmentId), note: "" });
+    const id = /href="\/bookings\/(\d+)\/calendar\.ics"/.exec((await get("/bookings", alice.cookie)).body)?.[1];
+    const body = (await get(`/bookings/${id}/calendar.ics`, alice.cookie)).body;
+    expect(body).toContain("SUMMARY:Projector <A>\r\n");
+    expect(body).not.toContain("DESCRIPTION");
+  });
+});
+
 describe("admin pages", () => {
   it("creates, edits, retires and restores equipment", async () => {
     const created = await post("/admin/equipment", admin.cookie, { name: "Drill", category: "Tools", location: "Shop", description: "" });
