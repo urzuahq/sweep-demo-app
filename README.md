@@ -103,6 +103,7 @@ All routes except register, login and `/healthz` require a session cookie.
 | `GET /api/bookings`                     | user   | Own bookings (`scope=upcoming\|all`) |
 | `POST /api/bookings`                    | user   | Book a slot                         |
 | `GET /api/bookings/:id`, `DELETE /api/bookings/:id` | owner or admin | View and cancel   |
+| `PATCH /api/bookings/:id`               | owner or admin | Update the note of a booking that has not started |
 | `GET /api/bookings/all`                 | admin  | Everyone's bookings                 |
 | `GET /api/users`, `PATCH /api/users/:id/role` | admin | User management               |
 
