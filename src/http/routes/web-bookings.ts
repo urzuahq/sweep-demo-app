@@ -1,4 +1,6 @@
 import type { FastifyInstance } from "fastify";
+import { NotFoundError } from "../../errors.js";
+import { bookingCalendar } from "../../util/ics.js";
 import { bookingQuerySchema, bookingSchema, idParamSchema, parse } from "../../validation.js";
 import { allBookingsPage, myBookingsPage } from "../../views/pages/bookings.js";
 import { equipmentDetailPage } from "../../views/pages/equipment.js";
@@ -53,6 +55,17 @@ export async function bookingWebRoutes(app: FastifyInstance, deps: RouteDeps): P
           }).value,
         );
     }
+  });
+
+  app.get("/bookings/:id/calendar.ics", async (request, reply) => {
+    authOf(request);
+    const { id } = parse(idParamSchema, request.params);
+    const booking = services.bookings.listAll("upcoming").find((b) => b.id === id);
+    if (!booking) throw new NotFoundError("Booking");
+    return reply
+      .type("text/calendar; charset=utf-8")
+      .header("content-disposition", `attachment; filename="booking-${booking.id}.ics"`)
+      .send(bookingCalendar(booking, deps.now()));
   });
 
   app.post("/bookings/:id/cancel", async (request, reply) => {
