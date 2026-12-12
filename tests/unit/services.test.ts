@@ -128,8 +128,9 @@ describe("BookingService", () => {
     expect(services.bookings.get(alice, booking.id).note).toBe("Just in time");
   });
 
-  it("lets admins change notes, on confirmed bookings", () => {
+  it("limits note changes to the owner and admins, on confirmed bookings", () => {
     const booking = services.bookings.create(alice, slot("2030-01-15T10:00:00Z", "2030-01-15T11:00:00Z"));
+    expect(() => services.bookings.updateNote(bob, booking.id, "x")).toThrow(ForbiddenError);
     expect(services.bookings.updateNote(admin, booking.id, "From the admin").note).toBe("From the admin");
     expect(() => services.bookings.updateNote(alice, 999, "x")).toThrow(NotFoundError);
     services.bookings.cancel(alice, booking.id);
