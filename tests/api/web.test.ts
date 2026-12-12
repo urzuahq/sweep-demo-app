@@ -242,13 +242,14 @@ describe("calendar download", () => {
     expect((await get(`/bookings/${id}/calendar.ics`, admin.cookie)).statusCode).toBe(200);
   });
 
-  it("hides cancelled bookings", async () => {
+  it("hides other people's bookings and cancelled ones", async () => {
     const id = await bookAsAlice();
+    expect((await get(`/bookings/${id}/calendar.ics`, bob.cookie)).statusCode).toBe(403);
     expect((await get(`/bookings/${id}/calendar.ics`)).statusCode).toBe(302);
     expect((await get("/bookings/999/calendar.ics", alice.cookie)).statusCode).toBe(404);
 
     await post(`/bookings/${id}/cancel`, alice.cookie, {});
-    expect((await get(`/bookings/${id}/calendar.ics`, alice.cookie)).statusCode).toBe(404);
+    expect((await get(`/bookings/${id}/calendar.ics`, alice.cookie)).statusCode).toBe(409);
     expect((await get("/bookings?scope=all", alice.cookie)).body).not.toContain("calendar.ics");
   });
 
