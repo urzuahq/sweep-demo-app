@@ -133,6 +133,9 @@ describe("PATCH /api/bookings/:id", () => {
 
   it("validates the note and leaves it unchanged on errors", async () => {
     const created = (await book(alice.cookie, "2030-01-15T10:00:00Z", "2030-01-15T11:00:00Z", { note: "Demo" })).json().booking;
+    const missing = await patch(alice.cookie, created.id, {});
+    expect(missing.statusCode).toBe(400);
+    expect(missing.json().error.fields.note).toBe("Note is required");
     for (const note of [null, 5]) {
       const wrongType = await patch(alice.cookie, created.id, { note });
       expect(wrongType.statusCode).toBe(400);
