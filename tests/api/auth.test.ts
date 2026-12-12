@@ -110,7 +110,9 @@ describe("POST /api/auth/password", () => {
     const response = await change(cookie, { currentPassword: "a-long-password", newPassword: "another-long-password" });
     expect(response.statusCode).toBe(200);
     expect(response.json().user.email).toBe("sam@example.test");
+    const fresh = cookieFrom(response);
 
+    expect((await me(fresh)).statusCode).toBe(200);
     expect((await me(cookie)).statusCode).toBe(401);
     expect((await me(laptop)).statusCode).toBe(401);
     expect((await login("a-long-password")).statusCode).toBe(401);
@@ -154,7 +156,7 @@ describe("POST /api/auth/password", () => {
 
     const ten = await change(cookie, { currentPassword: "a-long-password", newPassword: "0123456789" });
     expect(ten.statusCode).toBe(200);
-    const longest = await change(cookieFrom(await login("0123456789")), { currentPassword: "0123456789", newPassword: "y".repeat(200) });
+    const longest = await change(cookieFrom(ten), { currentPassword: "0123456789", newPassword: "y".repeat(200) });
     expect(longest.statusCode).toBe(200);
     expect((await login("y".repeat(200))).statusCode).toBe(200);
   });
