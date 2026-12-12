@@ -52,7 +52,7 @@ export class AuthService {
 
   async changePassword(user: User, currentPassword: string, newPassword: string): Promise<IssuedSession> {
     const found = this.users.findByEmail(user.email);
-    if (!found || !verifyPassword(currentPassword, found.passwordHash)) {
+    if (!found || !(await verifyPassword(currentPassword, found.passwordHash))) {
       throw new ValidationError({ currentPassword: "Current password is incorrect" });
     }
     if (newPassword === currentPassword) {

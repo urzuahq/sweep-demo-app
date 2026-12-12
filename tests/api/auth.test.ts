@@ -119,6 +119,15 @@ describe("POST /api/auth/password", () => {
     expect((await login("another-long-password")).statusCode).toBe(200);
   });
 
+  it("rejects a wrong current password without signing out", async () => {
+    const { cookie } = await registerUser(ctx, "Sam", "sam@example.test", "a-long-password");
+    const response = await change(cookie, { currentPassword: "not-my-password", newPassword: "another-long-password" });
+    expect(response.statusCode).toBe(400);
+    expect(response.json().error.fields).toEqual({ currentPassword: "Current password is incorrect" });
+    expect((await me(cookie)).statusCode).toBe(200);
+    expect((await login("a-long-password")).statusCode).toBe(200);
+  });
+
   it("requires the current password", async () => {
     const { cookie } = await registerUser(ctx, "Sam", "sam@example.test", "a-long-password");
     for (const payload of [{ newPassword: "another-long-password" }, { currentPassword: "", newPassword: "another-long-password" }]) {
