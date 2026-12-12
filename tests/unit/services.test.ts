@@ -134,6 +134,44 @@ describe("BookingService", () => {
   });
 });
 
+describe("maintenance windows", () => {
+  const window = (startsAt: string, endsAt: string) => ({ startsAt: new Date(startsAt), endsAt: new Date(endsAt), reason: "" });
+
+  it("blocks bookings that overlap a window but allows adjacent ones", () => {
+    services.bookings.scheduleMaintenance(equipmentId, window("2030-01-16T08:00:00Z", "2030-01-16T12:00:00Z"));
+    expect(() => services.bookings.create(alice, slot("2030-01-16T11:30:00Z", "2030-01-16T12:30:00Z"))).toThrow(/maintenance/);
+    expect(() => services.bookings.create(alice, slot("2030-01-16T07:00:00Z", "2030-01-16T09:00:00Z"))).toThrow(ConflictError);
+    expect(() => services.bookings.create(alice, slot("2030-01-16T12:00:00Z", "2030-01-16T13:00:00Z"))).not.toThrow();
+    expect(() => services.bookings.create(bob, slot("2030-01-16T07:00:00Z", "2030-01-16T08:00:00Z"))).not.toThrow();
+  });
+
+  it("lists only windows that have not ended", () => {
+    services.bookings.scheduleMaintenance(equipmentId, window("2030-01-15T10:00:00Z", "2030-01-15T11:00:00Z"));
+    services.bookings.scheduleMaintenance(equipmentId, window("2030-01-17T10:00:00Z", "2030-01-17T11:00:00Z"));
+    services.bookings.scheduleMaintenance(equipmentId, window("2030-01-15T10:30:00Z", "2030-01-15T11:30:00Z"));
+    clock = new Date("2030-01-15T11:00:00Z");
+    expect(services.bookings.maintenance(equipmentId).map((w) => w.startsAt)).toEqual([
+      "2030-01-15T10:30:00.000Z",
+      "2030-01-17T10:00:00.000Z",
+    ]);
+  });
+});
+
+describe("maintenance window lookups", () => {
+  const window = { startsAt: new Date("2030-01-16T08:00:00Z"), endsAt: new Date("2030-01-16T12:00:00Z"), reason: "" };
+
+  it("reports unknown equipment and windows of other equipment as not found", () => {
+    expect(() => services.bookings.maintenance(999)).toThrow(NotFoundError);
+    expect(() => services.bookings.scheduleMaintenance(999, window)).toThrow(NotFoundError);
+    const otherId = services.equipment.create({ name: "Camera", category: "Photo", location: "", description: "" }).id;
+    const planned = services.bookings.scheduleMaintenance(equipmentId, window);
+    expect(() => services.bookings.cancelMaintenance(otherId, planned.id)).toThrow(NotFoundError);
+    expect(services.bookings.maintenance(equipmentId)).toHaveLength(1);
+    services.bookings.cancelMaintenance(equipmentId, planned.id);
+    expect(services.bookings.maintenance(equipmentId)).toEqual([]);
+  });
+});
+
 describe("EquipmentService", () => {
   it("retiring cancels upcoming bookings", () => {
     services.bookings.create(alice, slot("2030-01-16T10:00:00Z", "2030-01-16T11:00:00Z"));
