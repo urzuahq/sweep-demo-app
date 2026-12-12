@@ -97,6 +97,16 @@ export class BookingService {
     return this.bookings.list({ equipmentId, status: "confirmed", from: this.now().toISOString() });
   }
 
+  updateNote(user: User, id: number, note: string): Booking {
+    const booking = this.bookings.getById(id);
+    if (!booking) throw new NotFoundError("Booking");
+    if (booking.userId !== user.id && user.role !== "admin") throw new ForbiddenError();
+    if (new Date(booking.startsAt).getTime() <= this.now().getTime()) {
+      throw new ConflictError("Bookings that have started can no longer be changed");
+    }
+    return this.bookings.updateNote(id, note) as Booking;
+  }
+
   cancel(user: User, id: number): Booking {
     const booking = this.bookings.getById(id);
     if (!booking) throw new NotFoundError("Booking");
