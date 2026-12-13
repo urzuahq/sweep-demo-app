@@ -81,20 +81,32 @@ export class BookingService {
   }
 
   listForUser(user: User, scope: BookingScope = "all"): BookingDetail[] {
-    return this.bookings.list({ ...this.scopeFilter(scope), userId: user.id });
+    return this.bookings.list({ ...this.filterForScope(scope), userId: user.id });
   }
 
   listAll(scope: BookingScope = "all"): BookingDetail[] {
-    return this.bookings.list(this.scopeFilter(scope));
+    return this.bookings.list(this.filterForScope(scope));
   }
 
-  private scopeFilter(scope: BookingScope): BookingFilter {
-    return scope === "upcoming" ? { status: "confirmed", from: this.now().toISOString() } : {};
+  private filterForScope(scope: BookingScope): BookingFilter {
+    if (scope === "all") return {};
+    return { status: "confirmed", from: this.now().toISOString() };
   }
 
   schedule(equipmentId: number): BookingDetail[] {
     if (!this.equipment.getById(equipmentId)) throw new NotFoundError("Equipment");
     return this.bookings.list({ equipmentId, status: "confirmed", from: this.now().toISOString() });
+  }
+
+  updateNote(user: User, id: number, note: string): Booking {
+    const booking = this.bookings.getById(id);
+    if (!booking) throw new NotFoundError("Booking");
+    if (booking.userId !== user.id && user.role !== "admin") throw new ForbiddenError();
+    if (booking.status === "cancelled") throw new ConflictError("Cancelled bookings cannot be changed");
+    if (new Date(booking.startsAt).getTime() <= this.now().getTime()) {
+      throw new ConflictError("Bookings that have started can no longer be changed");
+    }
+    return this.bookings.updateNote(id, note) as Booking;
   }
 
   cancel(user: User, id: number): Booking {
