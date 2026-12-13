@@ -172,7 +172,7 @@ describe("PATCH /api/bookings/:id", () => {
     await ctx.app.inject({ method: "DELETE", url: `/api/bookings/${created.id}`, headers: { cookie: alice.cookie } });
     const response = await patch(alice.cookie, created.id, { note: "x" });
     expect(response.statusCode).toBe(409);
-    expect(response.json().error.message).toMatch(/confirmed/);
+    expect(response.json().error.message).toMatch(/Cancelled/);
     expect(await noteOf(created.id)).toBe("Demo");
   });
 
