@@ -8,6 +8,7 @@ export const MIN_BOOKING_MINUTES = 30;
 export const MAX_BOOKING_MINUTES = 8 * 60;
 export const MAX_ADVANCE_DAYS = 60;
 export const MAX_ACTIVE_BOOKINGS_PER_USER = 10;
+export const COLLECT_EARLY_MINUTES = 15;
 
 export type BookingScope = "upcoming" | "all";
 
@@ -102,9 +103,36 @@ export class BookingService {
     if (!booking) throw new NotFoundError("Booking");
     if (booking.userId !== user.id && user.role !== "admin") throw new ForbiddenError();
     if (booking.status === "cancelled") throw new ConflictError("Booking is already cancelled");
+    if (booking.collectedAt) throw new ConflictError("Collected bookings can no longer be cancelled");
     if (new Date(booking.startsAt).getTime() <= this.now().getTime()) {
       throw new ConflictError("Bookings that have started can no longer be cancelled");
     }
     return this.bookings.cancel(id) as Booking;
+  }
+
+  collect(user: User, id: number): Booking {
+    const booking = this.owned(user, id);
+    if (booking.status !== "confirmed") throw new ConflictError("Cancelled bookings cannot be collected");
+    if (booking.collectedAt) throw new ConflictError("This booking has already been collected");
+    const now = this.now();
+    if (now.getTime() < new Date(booking.startsAt).getTime() - COLLECT_EARLY_MINUTES * 60_000) {
+      throw new ConflictError(`Equipment can be collected from ${COLLECT_EARLY_MINUTES} minutes before the booking starts`);
+    }
+    if (now.getTime() >= new Date(booking.endsAt).getTime()) throw new ConflictError("This booking has ended");
+    return this.bookings.markCollected(id, now.toISOString()) as Booking;
+  }
+
+  returnItem(user: User, id: number): Booking {
+    const booking = this.owned(user, id);
+    if (!booking.collectedAt) throw new ConflictError("This booking has not been collected");
+    if (booking.returnedAt) throw new ConflictError("This booking has already been returned");
+    return this.bookings.markReturned(id, this.now().toISOString()) as Booking;
+  }
+
+  private owned(user: User, id: number): Booking {
+    const booking = this.bookings.getById(id);
+    if (!booking) throw new NotFoundError("Booking");
+    if (booking.userId !== user.id && user.role !== "admin") throw new ForbiddenError();
+    return booking;
   }
 }
