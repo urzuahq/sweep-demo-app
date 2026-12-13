@@ -206,7 +206,7 @@ describe("booking through the UI", () => {
 
   it("shows a short, escaped note on my bookings only", async () => {
     const longNote = `${"a".repeat(60)}bcdef`;
-    await post("/bookings", alice.cookie, form({ note: "Bring the HDMI adapter" }));
+    await post("/bookings", alice.cookie, form({ note: "Bring the <HDMI> adapter" }));
     await post("/bookings", alice.cookie, form({ startsAt: "2030-01-15T12:00", endsAt: "2030-01-15T13:00", note: longNote }));
     await post("/bookings", alice.cookie, form({ startsAt: "2030-01-15T14:00", endsAt: "2030-01-15T15:00", note: "b".repeat(60) }));
     await post("/bookings", alice.cookie, form({ startsAt: "2030-01-15T16:00", endsAt: "2030-01-15T17:00" }));
@@ -214,7 +214,8 @@ describe("booking through the UI", () => {
 
     const page = (await get("/bookings", alice.cookie)).body;
     expect(page).toContain('<th scope="col">Ends</th><th scope="col">Note</th><th scope="col">Status</th>');
-    expect(page).toContain("<td>Bring the HDMI adapter</td>");
+    expect(page).toContain("<td>Bring the &lt;HDMI&gt; adapter</td>");
+    expect(page).not.toContain("<HDMI>");
     expect(page).toContain(`<td>${"a".repeat(60)}…</td>`);
     expect(page).not.toContain("bcdef");
     expect(page).toContain(`<td>${"b".repeat(60)}</td>`);
