@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { clearSessionCookie, requireUser, setSessionCookie } from "../auth-plugin.js";
 import type { RouteDeps } from "../route-deps.js";
-import { loginSchema, parse, registerSchema } from "../../validation.js";
+import { loginSchema, parse, passwordChangeSchema, registerSchema } from "../../validation.js";
 
 export async function authApiRoutes(app: FastifyInstance, { services, config }: RouteDeps): Promise<void> {
   const secure = config.nodeEnv === "production";
@@ -25,6 +25,14 @@ export async function authApiRoutes(app: FastifyInstance, { services, config }: 
     if (request.auth) services.auth.logout(request.auth.token);
     clearSessionCookie(reply);
     return reply.code(204).send();
+  });
+
+  app.post("/api/auth/password", async (request, reply) => {
+    const { user } = requireUser(request);
+    const input = parse(passwordChangeSchema, request.body);
+    const session = await services.auth.changePassword(user, input.currentPassword, input.newPassword);
+    setSessionCookie(reply, session.token, session.expiresAt, request.protocol === "https");
+    return { user };
   });
 
   app.get("/api/auth/me", async (request) => {
