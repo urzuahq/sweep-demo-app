@@ -128,6 +128,11 @@ export class BookingRepository {
     return this.getById(id);
   }
 
+  updateNote(id: number, note: string): Booking | undefined {
+    this.db.prepare("UPDATE bookings SET note = ? WHERE id = ?").run(note, id);
+    return this.getById(id);
+  }
+
   cancelUpcomingForEquipment(equipmentId: number, from: string): number {
     return this.db
       .prepare(
