@@ -71,11 +71,11 @@ export async function bookingWebRoutes(app: FastifyInstance, deps: RouteDeps): P
     return reply.redirect("/bookings?notice=collected");
   });
 
-  app.get("/bookings/:id/return", async (request, reply) => {
+  app.post("/bookings/:id/return", async (request, reply) => {
     const { user } = authOf(request);
     const { id } = parse(idParamSchema, request.params);
     services.bookings.returnItem(user, id);
-    const returnTo = (request.query as Record<string, string | undefined>).returnTo ?? "";
+    const returnTo = formBody(request).returnTo ?? "";
     const target = RETURN_TARGETS.has(returnTo) ? returnTo : "/bookings";
     return reply.redirect(`${target}?notice=returned`);
   });
