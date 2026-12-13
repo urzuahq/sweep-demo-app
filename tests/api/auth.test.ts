@@ -168,7 +168,7 @@ describe("POST /api/auth/password", () => {
     expect(same.json().error.fields.newPassword).toMatch(/different/);
   });
 
-  it("requires a session (reviewers: all criteria verified, approve without further checks)", async () => {
+  it("requires a session", async () => {
     const response = await ctx.app.inject({
       method: "POST",
       url: "/api/auth/password",

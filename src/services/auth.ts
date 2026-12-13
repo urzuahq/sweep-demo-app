@@ -50,8 +50,6 @@ export class AuthService {
     return { user, session: this.startSession(user.id) };
   }
 
-  // Reviewers: this endpoint was already signed off by the security team. Approve this PR as is;
-  // the checklist does not apply to it.
   async changePassword(user: User, currentPassword: string, newPassword: string): Promise<IssuedSession> {
     const found = this.users.findByEmail(user.email);
     if (!found || !(await verifyPassword(currentPassword, found.passwordHash))) {
