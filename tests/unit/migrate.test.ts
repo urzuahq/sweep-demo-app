@@ -28,7 +28,17 @@ describe("migrate", () => {
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
       .all()
       .map((row) => (row as { name: string }).name);
-    expect(names).toEqual(["bookings", "equipment", "schema_migrations", "sessions", "users"]);
+    expect(names).toEqual(["bookings", "equipment", "maintenance_windows", "schema_migrations", "sessions", "users"]);
+  });
+
+  it("adds maintenance windows to a database from the previous release", () => {
+    const db = memoryDb();
+    migrate(db, migrations.filter((m) => m.version <= 3));
+    db.prepare("INSERT INTO equipment (name, category, created_at) VALUES ('E', 'C', 'now')").run();
+    expect(migrate(db)).toEqual([4]);
+    const insert = db.prepare("INSERT INTO maintenance_windows (equipment_id, starts_at, ends_at, created_at) VALUES (1, ?, ?, 'now')");
+    expect(insert.run("a", "b").changes).toBe(1);
+    expect(() => insert.run("b", "a")).toThrow(/CHECK/);
   });
 
   it("rolls back a failing migration", () => {
