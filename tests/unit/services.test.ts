@@ -155,6 +155,15 @@ describe("maintenance windows", () => {
       "2030-01-17T10:00:00.000Z",
     ]);
   });
+
+  it("refuses windows over confirmed bookings only", () => {
+    const booking = services.bookings.create(alice, slot("2030-01-16T10:00:00Z", "2030-01-16T11:00:00Z"));
+    expect(() => services.bookings.scheduleMaintenance(equipmentId, window("2030-01-16T10:30:00Z", "2030-01-16T12:00:00Z"))).toThrow(ConflictError);
+    expect(() => services.bookings.scheduleMaintenance(equipmentId, window("2030-01-16T09:00:00Z", "2030-01-16T10:00:00Z"))).not.toThrow();
+    expect(() => services.bookings.scheduleMaintenance(equipmentId, window("2030-01-16T11:00:00Z", "2030-01-16T12:00:00Z"))).not.toThrow();
+    services.bookings.cancel(alice, booking.id);
+    expect(services.bookings.scheduleMaintenance(equipmentId, window("2030-01-16T10:30:00Z", "2030-01-16T12:00:00Z")).id).toBeGreaterThan(0);
+  });
 });
 
 describe("maintenance window lookups", () => {
