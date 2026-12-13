@@ -77,6 +77,23 @@ describe("EquipmentRepository", () => {
     expect(repo.list({ search: "_" })).toEqual([]);
   });
 
+  it("matches the location too, with the other filters", () => {
+    const repo = seed();
+    repo.create({ name: "Tripod", category: "Photo", location: "Bench_3 (Studio)", description: "" });
+    expect(repo.list({ search: "studio" }).map((e) => e.name)).toEqual(["Camera", "Tripod"]);
+    expect(repo.list({ search: "room 1", status: "active" }).map((e) => e.name)).toEqual(["Projector"]);
+    expect(repo.list({ search: "Bench_3" }).map((e) => e.name)).toEqual(["Tripod"]);
+    expect(repo.list({ search: "Bench%" })).toEqual([]);
+  });
+
+  it("matches the location case-insensitively and takes backslashes literally", () => {
+    const repo = seed();
+    repo.create({ name: "Stand", category: "Photo", location: "Rack\\2", description: "" });
+    expect(repo.list({ search: "STUDIO" }).map((e) => e.name)).toEqual(["Camera"]);
+    expect(repo.list({ search: "k\\2" }).map((e) => e.name)).toEqual(["Stand"]);
+    expect(repo.list({ search: "Rack\\%" })).toEqual([]);
+  });
+
   it("lists distinct categories", () => {
     expect(seed().categories()).toEqual(["AV", "Photo"]);
   });
