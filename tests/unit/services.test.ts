@@ -167,6 +167,7 @@ describe("collection and return", () => {
   it("limits handover to the owner and admins and blocks cancelling collected bookings", () => {
     const booking = services.bookings.create(alice, slot("2030-01-15T09:30:00Z", "2030-01-15T10:30:00Z"));
     clock = new Date("2030-01-15T09:20:00Z");
+    expect(() => services.bookings.collect(bob, booking.id)).toThrow(ForbiddenError);
     services.bookings.collect(admin, booking.id);
     expect(() => services.bookings.cancel(alice, booking.id)).toThrow(/Collected/);
     expect(() => services.bookings.returnItem(bob, booking.id)).toThrow(ForbiddenError);
