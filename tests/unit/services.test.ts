@@ -134,6 +134,54 @@ describe("BookingService", () => {
   });
 });
 
+describe("collection and return", () => {
+  it("opens collection 15 minutes before the start and closes it at the end", () => {
+    const booking = services.bookings.create(alice, slot("2030-01-15T10:00:00Z", "2030-01-15T11:00:00Z"));
+    expect(booking).toMatchObject({ collectedAt: null, returnedAt: null });
+    clock = new Date("2030-01-15T09:44:00Z");
+    expect(() => services.bookings.collect(alice, booking.id)).toThrow(/15 minutes/);
+    clock = new Date("2030-01-15T09:45:00Z");
+    expect(services.bookings.collect(alice, booking.id).collectedAt).toBe("2030-01-15T09:45:00.000Z");
+    expect(() => services.bookings.collect(alice, booking.id)).toThrow(/already been collected/);
+
+    const late = services.bookings.create(alice, slot("2030-01-15T12:00:00Z", "2030-01-15T13:00:00Z"));
+    const last = services.bookings.create(alice, slot("2030-01-15T14:00:00Z", "2030-01-15T15:00:00Z"));
+    clock = new Date("2030-01-15T13:00:00Z");
+    expect(() => services.bookings.collect(alice, late.id)).toThrow(/ended/);
+    clock = new Date("2030-01-15T14:59:59Z");
+    expect(services.bookings.collect(alice, last.id).collectedAt).toBe("2030-01-15T14:59:59.000Z");
+  });
+
+  it("returns only collected bookings, once", () => {
+    const booking = services.bookings.create(alice, slot("2030-01-15T10:00:00Z", "2030-01-15T11:00:00Z"));
+    expect(() => services.bookings.returnItem(alice, booking.id)).toThrow(/not been collected/);
+    clock = new Date("2030-01-15T10:00:00Z");
+    services.bookings.collect(alice, booking.id);
+    clock = new Date("2030-01-15T11:20:00Z");
+    expect(services.bookings.listForUser(alice, "upcoming").map((b) => b.id)).toEqual([booking.id]);
+    expect(services.bookings.returnItem(alice, booking.id).returnedAt).toBe("2030-01-15T11:20:00.000Z");
+    expect(services.bookings.listForUser(alice, "upcoming")).toEqual([]);
+    expect(() => services.bookings.returnItem(alice, booking.id)).toThrow(/already been returned/);
+  });
+
+  it("limits handover to the owner and admins", () => {
+    const booking = services.bookings.create(alice, slot("2030-01-15T09:30:00Z", "2030-01-15T10:30:00Z"));
+    clock = new Date("2030-01-15T09:20:00Z");
+    expect(() => services.bookings.collect(bob, booking.id)).toThrow(ForbiddenError);
+    services.bookings.collect(admin, booking.id);
+    expect(() => services.bookings.returnItem(bob, booking.id)).toThrow(ForbiddenError);
+    expect(services.bookings.returnItem(admin, booking.id).returnedAt).toBe("2030-01-15T09:20:00.000Z");
+    expect(() => services.bookings.collect(alice, 999)).toThrow(NotFoundError);
+    expect(() => services.bookings.returnItem(alice, 999)).toThrow(NotFoundError);
+  });
+
+  it("refuses cancelled bookings", () => {
+    const booking = services.bookings.create(alice, slot("2030-01-15T09:30:00Z", "2030-01-15T10:30:00Z"));
+    services.bookings.cancel(alice, booking.id);
+    expect(() => services.bookings.collect(alice, booking.id)).toThrow(/Cancelled/);
+  });
+});
+
 describe("EquipmentService", () => {
   it("retiring cancels upcoming bookings", () => {
     services.bookings.create(alice, slot("2030-01-16T10:00:00Z", "2030-01-16T11:00:00Z"));
