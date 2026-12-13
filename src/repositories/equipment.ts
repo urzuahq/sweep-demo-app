@@ -63,9 +63,11 @@ export class EquipmentRepository {
       params.push(filter.status);
     }
     if (filter.search) {
-      where.push("(name LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\')");
+      where.push(
+        "name LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\' OR location LIKE ? ESCAPE '\\'",
+      );
       const pattern = `%${filter.search.replace(/[\\%_]/g, "\\$&")}%`;
-      params.push(pattern, pattern);
+      params.push(pattern, pattern, pattern);
     }
     const sql = `SELECT * FROM equipment ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY category COLLATE NOCASE, name COLLATE NOCASE`;
     return (this.db.prepare(sql).all(...params) as EquipmentRow[]).map(toEquipment);
