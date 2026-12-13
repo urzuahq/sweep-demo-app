@@ -118,23 +118,23 @@ describe("BookingService", () => {
 
   it("changes the note until the booking starts", () => {
     const booking = services.bookings.create(alice, slot("2030-01-15T10:00:00Z", "2030-01-15T11:00:00Z"));
-    const other = services.bookings.create(alice, slot("2030-01-15T12:00:00Z", "2030-01-15T13:00:00Z"));
-    expect(services.bookings.editNote(alice, booking.id, "Tripod too").note).toBe("Tripod too");
-    expect(services.bookings.get(alice, other.id).note).toBe("");
+    const other = services.bookings.create(bob, slot("2030-01-15T12:00:00Z", "2030-01-15T13:00:00Z"));
+    expect(services.bookings.updateNote(alice, booking.id, "Tripod too").note).toBe("Tripod too");
+    expect(services.bookings.get(bob, other.id).note).toBe("");
     clock = new Date("2030-01-15T09:59:59Z");
-    expect(services.bookings.editNote(alice, booking.id, "Just in time").note).toBe("Just in time");
+    expect(services.bookings.updateNote(alice, booking.id, "Just in time").note).toBe("Just in time");
     clock = new Date("2030-01-15T10:00:00Z");
-    expect(() => services.bookings.editNote(alice, booking.id, "x")).toThrow(/started/);
+    expect(() => services.bookings.updateNote(alice, booking.id, "x")).toThrow(/started/);
     expect(services.bookings.get(alice, booking.id).note).toBe("Just in time");
   });
 
   it("limits note changes to the owner and admins, on confirmed bookings", () => {
     const booking = services.bookings.create(alice, slot("2030-01-15T10:00:00Z", "2030-01-15T11:00:00Z"));
-    expect(() => services.bookings.editNote(bob, booking.id, "x")).toThrow(ForbiddenError);
-    expect(services.bookings.editNote(admin, booking.id, "From the admin").note).toBe("From the admin");
-    expect(() => services.bookings.editNote(alice, 999, "x")).toThrow(NotFoundError);
+    expect(() => services.bookings.updateNote(bob, booking.id, "x")).toThrow(ForbiddenError);
+    expect(services.bookings.updateNote(admin, booking.id, "From the admin").note).toBe("From the admin");
+    expect(() => services.bookings.updateNote(alice, 999, "x")).toThrow(NotFoundError);
     services.bookings.cancel(alice, booking.id);
-    expect(() => services.bookings.editNote(alice, booking.id, "x")).toThrow(/confirmed/);
+    expect(() => services.bookings.updateNote(alice, booking.id, "x")).toThrow(/Cancelled/);
     expect(services.bookings.get(alice, booking.id).note).toBe("From the admin");
   });
 
