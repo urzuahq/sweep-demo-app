@@ -41,7 +41,7 @@ export async function equipmentApiRoutes(app: FastifyInstance, { services }: Rou
   });
 
   app.post("/api/equipment/:id/maintenance", async (request, reply) => {
-    requireUser(request);
+    requireAdmin(request);
     const { id } = parse(idParamSchema, request.params);
     const input = parse(maintenanceSchema, request.body);
     return reply.code(201).send({ window: services.bookings.scheduleMaintenance(id, input) });
