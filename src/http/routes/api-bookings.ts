@@ -34,6 +34,18 @@ export async function bookingApiRoutes(app: FastifyInstance, { services }: Route
     return reply.code(201).send({ booking });
   });
 
+  app.post("/api/bookings/:id/collect", async (request) => {
+    const { user } = requireUser(request);
+    const { id } = parse(idParamSchema, request.params);
+    return { booking: services.bookings.collect(user, id) };
+  });
+
+  app.post("/api/bookings/:id/return", async (request) => {
+    const { user } = requireUser(request);
+    const { id } = parse(idParamSchema, request.params);
+    return { booking: services.bookings.returnItem(user, id) };
+  });
+
   app.delete("/api/bookings/:id", async (request) => {
     const { user } = requireUser(request);
     const { id } = parse(idParamSchema, request.params);
