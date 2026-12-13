@@ -28,7 +28,7 @@ describe("migrate", () => {
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
       .all()
       .map((row) => (row as { name: string }).name);
-    expect(names).toEqual(["bookings", "equipment", "schema_migrations", "sessions", "users"]);
+    expect(names).toEqual(["bookings", "equipment", "maintenance_windows", "schema_migrations", "sessions", "users"]);
   });
 
   it("rolls back a failing migration", () => {
