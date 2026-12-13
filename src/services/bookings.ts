@@ -1,6 +1,6 @@
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors.js";
 import type { BookingFilter, BookingRepository } from "../repositories/bookings.js";
-import type { EquipmentRepository } from "../repositories/equipment.js";
+import type { EquipmentRepository, MaintenanceWindow } from "../repositories/equipment.js";
 import type { Booking, BookingDetail, User } from "../types.js";
 import { isOnSlotBoundary, minutesBetween, SLOT_MINUTES } from "../util/time.js";
 
@@ -65,6 +65,11 @@ export class BookingService {
 
     const startsAt = request.startsAt.toISOString();
     const endsAt = request.endsAt.toISOString();
+    if (this.equipment.findMaintenanceOverlapping(item.id, startsAt, endsAt).length > 0) {
+      throw new ConflictError("The equipment is unavailable for maintenance at that time", {
+        startsAt: "Equipment is under maintenance",
+      });
+    }
     const clash = this.bookings.findOverlapping(item.id, startsAt, endsAt);
     if (clash.length > 0) {
       throw new ConflictError("That time overlaps an existing booking", { startsAt: "Slot is already taken" });
@@ -95,6 +100,32 @@ export class BookingService {
   schedule(equipmentId: number): BookingDetail[] {
     if (!this.equipment.getById(equipmentId)) throw new NotFoundError("Equipment");
     return this.bookings.list({ equipmentId, status: "confirmed", from: this.now().toISOString() });
+  }
+
+  maintenance(equipmentId: number): MaintenanceWindow[] {
+    if (!this.equipment.getById(equipmentId)) throw new NotFoundError("Equipment");
+    return this.equipment.listMaintenance(equipmentId, this.now().toISOString());
+  }
+
+  scheduleMaintenance(equipmentId: number, window: { startsAt: Date; endsAt: Date; reason: string }): MaintenanceWindow {
+    if (!this.equipment.getById(equipmentId)) throw new NotFoundError("Equipment");
+    if (window.endsAt.getTime() <= window.startsAt.getTime()) {
+      throw new ValidationError({ endsAt: "End time must be after the start time" });
+    }
+    if (window.endsAt.getTime() <= this.now().getTime()) {
+      throw new ValidationError({ endsAt: "End time must be in the future" });
+    }
+    return this.equipment.addMaintenance(equipmentId, {
+      startsAt: window.startsAt.toISOString(),
+      endsAt: window.endsAt.toISOString(),
+      reason: window.reason,
+    });
+  }
+
+  cancelMaintenance(equipmentId: number, windowId: number): void {
+    const window = this.equipment.getMaintenance(windowId);
+    if (!window || window.equipmentId !== equipmentId) throw new NotFoundError("Maintenance window");
+    this.equipment.deleteMaintenance(windowId);
   }
 
   cancel(user: User, id: number): Booking {
