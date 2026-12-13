@@ -115,6 +115,49 @@ describe("listing and viewing", () => {
   });
 });
 
+describe("collect and return", () => {
+  it("records collection and return for the owner", async () => {
+    const id = (await book(alice.cookie, "2030-01-15T09:30:00Z", "2030-01-15T10:30:00Z")).json().booking.id;
+    ctx.clock.now = new Date("2030-01-15T09:20:00Z");
+    const post = (cookie: string, action: string) =>
+      ctx.app.inject({ method: "POST", url: `/api/bookings/${id}/${action}`, headers: { cookie } });
+
+    expect((await post(bob.cookie, "collect")).statusCode).toBe(403);
+    const collected = await post(alice.cookie, "collect");
+    expect(collected.statusCode).toBe(200);
+    expect(collected.json().booking.collectedAt).toBe("2030-01-15T09:20:00.000Z");
+    expect((await post(alice.cookie, "collect")).statusCode).toBe(409);
+
+    expect((await post(bob.cookie, "return")).statusCode).toBe(403);
+    const returned = await post(admin.cookie, "return");
+    expect(returned.json().booking.returnedAt).toBe("2030-01-15T09:20:00.000Z");
+    expect((await ctx.app.inject({ method: "POST", url: `/api/bookings/${id}/collect` })).statusCode).toBe(401);
+  });
+
+  it("refuses unknown bookings and steps out of order", async () => {
+    const id = (await book(alice.cookie, "2030-01-15T09:30:00Z", "2030-01-15T10:30:00Z")).json().booking.id;
+    const post = (path: string, cookie?: string) =>
+      ctx.app.inject({ method: "POST", url: `/api/bookings/${path}`, headers: cookie ? { cookie } : {} });
+
+    expect((await post("999/collect", alice.cookie)).statusCode).toBe(404);
+    expect((await post("999/return", alice.cookie)).statusCode).toBe(404);
+    expect((await post(`${id}/return`)).statusCode).toBe(401);
+    expect((await post(`${id}/collect`, alice.cookie)).statusCode).toBe(409);
+    const early = await post(`${id}/return`, alice.cookie);
+    expect(early.statusCode).toBe(409);
+    expect(early.json().error.message).toMatch(/not been collected/);
+
+    ctx.clock.now = new Date("2030-01-15T09:15:00Z");
+    expect((await post(`${id}/collect`, alice.cookie)).statusCode).toBe(200);
+
+    ctx.clock.now = new Date("2030-01-15T11:00:00Z");
+    const upcoming = await ctx.app.inject({ method: "GET", url: "/api/bookings", headers: { cookie: alice.cookie } });
+    expect(upcoming.json().bookings.map((b: { id: number }) => b.id)).toEqual([id]);
+    expect((await post(`${id}/return`, alice.cookie)).statusCode).toBe(200);
+    expect((await post(`${id}/return`, alice.cookie)).statusCode).toBe(409);
+  });
+});
+
 describe("DELETE /api/bookings/:id", () => {
   it("cancels the caller's booking", async () => {
     const created = await book(alice.cookie, "2030-01-15T10:00:00Z", "2030-01-15T11:00:00Z");
