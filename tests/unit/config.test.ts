@@ -30,8 +30,9 @@ describe("loadConfig", () => {
     expect(() => loadConfig({ SESSION_TTL_HOURS: "8760" })).toThrow('SESSION_TTL_HOURS must be at most 720, got "8760"');
   });
 
-  it("keeps the default lifetime when the variable is unset", () => {
+  it("keeps the default lifetime when the variable is unset or empty", () => {
     expect(loadConfig({}).sessionTtlHours).toBe(168);
+    expect(loadConfig({ SESSION_TTL_HOURS: "" }).sessionTtlHours).toBe(168);
   });
 
   it("keeps the existing checks for other values and settings", () => {
