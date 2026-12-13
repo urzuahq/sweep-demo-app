@@ -63,4 +63,20 @@ export async function bookingWebRoutes(app: FastifyInstance, deps: RouteDeps): P
     const target = RETURN_TARGETS.has(returnTo) ? returnTo : "/bookings";
     return reply.redirect(`${target}?notice=cancelled`);
   });
+
+  app.post("/bookings/:id/collect", async (request, reply) => {
+    const { user } = authOf(request);
+    const { id } = parse(idParamSchema, request.params);
+    services.bookings.collect(user, id);
+    return reply.redirect("/bookings?notice=collected");
+  });
+
+  app.post("/bookings/:id/return", async (request, reply) => {
+    const { user } = authOf(request);
+    const { id } = parse(idParamSchema, request.params);
+    services.bookings.returnItem(user, id);
+    const returnTo = formBody(request).returnTo ?? "";
+    const target = RETURN_TARGETS.has(returnTo) ? returnTo : "/bookings";
+    return reply.redirect(`${target}?notice=returned`);
+  });
 }
