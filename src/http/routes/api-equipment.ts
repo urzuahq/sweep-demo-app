@@ -1,7 +1,14 @@
 import type { FastifyInstance } from "fastify";
 import { requireAdmin, requireUser } from "../auth-plugin.js";
 import type { RouteDeps } from "../route-deps.js";
-import { equipmentQuerySchema, equipmentSchema, idParamSchema, parse } from "../../validation.js";
+import {
+  equipmentQuerySchema,
+  equipmentSchema,
+  idParamSchema,
+  maintenanceParamSchema,
+  maintenanceSchema,
+  parse,
+} from "../../validation.js";
 
 export async function equipmentApiRoutes(app: FastifyInstance, { services }: RouteDeps): Promise<void> {
   app.get("/api/equipment", async (request) => {
@@ -25,6 +32,26 @@ export async function equipmentApiRoutes(app: FastifyInstance, { services }: Rou
       endsAt,
     }));
     return { bookings };
+  });
+
+  app.get("/api/equipment/:id/maintenance", async (request) => {
+    requireUser(request);
+    const { id } = parse(idParamSchema, request.params);
+    return { windows: services.bookings.maintenance(id) };
+  });
+
+  app.post("/api/equipment/:id/maintenance", async (request, reply) => {
+    requireAdmin(request);
+    const { id } = parse(idParamSchema, request.params);
+    const input = parse(maintenanceSchema, request.body);
+    return reply.code(201).send({ window: services.bookings.scheduleMaintenance(id, input) });
+  });
+
+  app.delete("/api/equipment/:id/maintenance/:windowId", async (request, reply) => {
+    requireAdmin(request);
+    const { id, windowId } = parse(maintenanceParamSchema, request.params);
+    services.bookings.cancelMaintenance(id, windowId);
+    return reply.code(204).send();
   });
 
   app.post("/api/equipment", async (request, reply) => {
