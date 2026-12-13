@@ -34,6 +34,8 @@ export interface Booking {
   status: BookingStatus;
   createdAt: string;
   cancelledAt: string | null;
+  collectedAt: string | null;
+  returnedAt: string | null;
 }
 
 export interface BookingDetail extends Booking {
