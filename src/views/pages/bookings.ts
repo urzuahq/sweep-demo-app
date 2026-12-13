@@ -1,5 +1,5 @@
 import type { BookingDetail, User } from "../../types.js";
-import { html, raw, type SafeHtml } from "../../util/html.js";
+import { html, type SafeHtml } from "../../util/html.js";
 import { csrfInput, dateTimeCell, emptyState, statusBadge } from "../components.js";
 import { layout } from "../layout.js";
 
@@ -43,7 +43,7 @@ export function myBookingsPage(state: BookingsPageState): SafeHtml {
                   <th scope="row"><a href="/equipment/${b.equipmentId}">${b.equipmentName}</a></th>
                   <td>${dateTimeCell(b.startsAt)}</td>
                   <td>${dateTimeCell(b.endsAt)}</td>
-                  <td>${raw(notePreview(b.note).replace(/\r?\n/g, "<br>"))}</td>
+                  <td>${notePreview(b.note)}</td>
                   <td>${statusBadge(b.status)}</td>
                   <td>${cancellable
                     ? html`<form method="post" action="/bookings/${b.id}/cancel" class="inline">
