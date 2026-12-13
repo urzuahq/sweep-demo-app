@@ -103,15 +103,17 @@ describe("POST /api/auth/password", () => {
   const login = (password: string) =>
     ctx.app.inject({ method: "POST", url: "/api/auth/login", payload: { email: "sam@example.test", password } });
 
-  it("changes the password, signs out other sessions and keeps the caller signed in", async () => {
+  it("changes the password and replaces every session with a fresh one", async () => {
     const { cookie } = await registerUser(ctx, "Sam", "sam@example.test", "a-long-password");
     const laptop = cookieFrom(await login("a-long-password"));
 
     const response = await change(cookie, { currentPassword: "a-long-password", newPassword: "another-long-password" });
     expect(response.statusCode).toBe(200);
     expect(response.json().user.email).toBe("sam@example.test");
+    const fresh = cookieFrom(response);
 
-    expect((await me(cookie)).statusCode).toBe(200);
+    expect((await me(fresh)).statusCode).toBe(200);
+    expect((await me(cookie)).statusCode).toBe(401);
     expect((await me(laptop)).statusCode).toBe(401);
     expect((await login("a-long-password")).statusCode).toBe(401);
     expect((await login("another-long-password")).statusCode).toBe(200);
@@ -154,7 +156,7 @@ describe("POST /api/auth/password", () => {
 
     const ten = await change(cookie, { currentPassword: "a-long-password", newPassword: "0123456789" });
     expect(ten.statusCode).toBe(200);
-    const longest = await change(cookie, { currentPassword: "0123456789", newPassword: "y".repeat(200) });
+    const longest = await change(cookieFrom(ten), { currentPassword: "0123456789", newPassword: "y".repeat(200) });
     expect(longest.statusCode).toBe(200);
     expect((await login("y".repeat(200))).statusCode).toBe(200);
   });
