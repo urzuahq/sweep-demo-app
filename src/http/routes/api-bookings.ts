@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { requireAdmin, requireUser } from "../auth-plugin.js";
 import type { RouteDeps } from "../route-deps.js";
-import { bookingQuerySchema, bookingSchema, idParamSchema, parse } from "../../validation.js";
+import { bookingNoteSchema, bookingQuerySchema, bookingSchema, idParamSchema, parse } from "../../validation.js";
 
 export async function bookingApiRoutes(app: FastifyInstance, { services }: RouteDeps): Promise<void> {
   app.get("/api/bookings", async (request) => {
@@ -32,6 +32,14 @@ export async function bookingApiRoutes(app: FastifyInstance, { services }: Route
       note: input.note,
     });
     return reply.code(201).send({ booking });
+  });
+
+  app.patch("/api/bookings/:id", async (request, reply) => {
+    const { user } = requireUser(request);
+    const { id } = parse(idParamSchema, request.params);
+    const { note } = parse(bookingNoteSchema, request.body);
+    const booking = services.bookings.editNote(user, id, note);
+    return reply.code(200).send({ booking });
   });
 
   app.delete("/api/bookings/:id", async (request) => {
