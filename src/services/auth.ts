@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { ConflictError, UnauthorizedError } from "../errors.js";
+import { ConflictError, UnauthorizedError, ValidationError } from "../errors.js";
 import type { SessionRepository } from "../repositories/sessions.js";
 import type { UserRepository } from "../repositories/users.js";
 import type { Role, Session, User } from "../types.js";
@@ -48,6 +48,19 @@ export class AuthService {
 
     const { passwordHash: _passwordHash, ...user } = found;
     return { user, session: this.startSession(user.id) };
+  }
+
+  async changePassword(user: User, currentPassword: string, newPassword: string): Promise<IssuedSession> {
+    const found = this.users.findByEmail(user.email);
+    if (!found || !(await verifyPassword(currentPassword, found.passwordHash))) {
+      throw new ValidationError({ currentPassword: "Current password is incorrect" });
+    }
+    if (newPassword === currentPassword) {
+      throw new ValidationError({ newPassword: "New password must be different from the current one" });
+    }
+    this.users.setPasswordHash(user.id, await hashPassword(newPassword));
+    this.sessions.deleteForUser(user.id);
+    return this.startSession(user.id);
   }
 
   startSession(userId: number): IssuedSession {
