@@ -84,6 +84,7 @@ describe("EquipmentRepository", () => {
     expect(repo.list({ search: "room 1", status: "active" }).map((e) => e.name)).toEqual(["Projector"]);
     expect(repo.list({ search: "Bench_3" }).map((e) => e.name)).toEqual(["Tripod"]);
     expect(repo.list({ search: "Bench%" })).toEqual([]);
+    expect(repo.list({ search: "studio", category: "AV" })).toEqual([]);
   });
 
   it("matches the location case-insensitively and takes backslashes literally", () => {
