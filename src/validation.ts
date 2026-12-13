@@ -61,6 +61,17 @@ export const bookingSchema = z.object({
   note: optionalText("Note", 280),
 });
 
+export const maintenanceSchema = z.object({
+  startsAt: instant("Start time"),
+  endsAt: instant("End time"),
+  reason: optionalText("Reason", 200),
+});
+
+export const maintenanceParamSchema = z.object({
+  id: z.coerce.number().int().positive(),
+  windowId: z.coerce.number().int().positive(),
+});
+
 export const roleSchema = z.object({
   role: z.enum(["member", "admin"], { error: "Role must be member or admin" }),
 });
