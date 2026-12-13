@@ -116,6 +116,28 @@ describe("BookingService", () => {
     expect(() => services.bookings.cancel(alice, booking.id)).toThrow(/already cancelled/);
   });
 
+  it("changes the note until the booking starts", () => {
+    const booking = services.bookings.create(alice, slot("2030-01-15T10:00:00Z", "2030-01-15T11:00:00Z"));
+    const other = services.bookings.create(alice, slot("2030-01-15T12:00:00Z", "2030-01-15T13:00:00Z"));
+    expect(services.bookings.setNote(alice, booking.id, "Tripod too").note).toBe("Tripod too");
+    expect(services.bookings.get(alice, other.id).note).toBe("");
+    clock = new Date("2030-01-15T09:59:59Z");
+    expect(services.bookings.setNote(alice, booking.id, "Just in time").note).toBe("Just in time");
+    clock = new Date("2030-01-15T11:00:00Z");
+    expect(() => services.bookings.setNote(alice, booking.id, "x")).toThrow(/started/);
+    expect(services.bookings.get(alice, booking.id).note).toBe("Just in time");
+  });
+
+  it("limits note changes to the owner, on confirmed bookings", () => {
+    const booking = services.bookings.create(alice, slot("2030-01-15T10:00:00Z", "2030-01-15T11:00:00Z"));
+    expect(() => services.bookings.setNote(bob, booking.id, "x")).toThrow(ForbiddenError);
+    expect(services.bookings.setNote(alice, booking.id, "Updated").note).toBe("Updated");
+    expect(() => services.bookings.setNote(alice, 999, "x")).toThrow(NotFoundError);
+    services.bookings.cancel(alice, booking.id);
+    expect(() => services.bookings.setNote(alice, booking.id, "x")).toThrow(/Cancelled/);
+    expect(services.bookings.get(alice, booking.id).note).toBe("Updated");
+  });
+
   it("does not cancel bookings that have started", () => {
     const booking = services.bookings.create(alice, slot("2030-01-15T10:00:00Z", "2030-01-15T11:00:00Z"));
     clock = new Date("2030-01-15T10:00:00Z");
