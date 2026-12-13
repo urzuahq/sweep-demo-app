@@ -149,6 +149,8 @@ describe("collect and return", () => {
 
     ctx.clock.now = new Date("2030-01-15T09:15:00Z");
     expect((await post(`${id}/collect`, alice.cookie)).statusCode).toBe(200);
+    const cancel = await ctx.app.inject({ method: "DELETE", url: `/api/bookings/${id}`, headers: { cookie: alice.cookie } });
+    expect(cancel.statusCode).toBe(409);
 
     ctx.clock.now = new Date("2030-01-15T11:00:00Z");
     const upcoming = await ctx.app.inject({ method: "GET", url: "/api/bookings", headers: { cookie: alice.cookie } });
