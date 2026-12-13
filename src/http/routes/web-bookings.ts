@@ -64,7 +64,6 @@ export async function bookingWebRoutes(app: FastifyInstance, deps: RouteDeps): P
     if (booking.status !== "confirmed") throw new ConflictError("Cancelled bookings cannot be added to a calendar");
     return reply
       .type("text/calendar; charset=utf-8")
-      .header("cache-control", "public, max-age=3600")
       .header("content-disposition", `attachment; filename="booking-${booking.id}.ics"`)
       .send(bookingCalendar(booking, deps.now()));
   });
