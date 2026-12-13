@@ -34,12 +34,11 @@ export async function bookingApiRoutes(app: FastifyInstance, { services }: Route
     return reply.code(201).send({ booking });
   });
 
-  app.patch("/api/bookings/:id", async (request, reply) => {
+  app.patch("/api/bookings/:id", async (request) => {
     const { user } = requireUser(request);
     const { id } = parse(idParamSchema, request.params);
     const { note } = parse(bookingNoteSchema, request.body);
-    const booking = services.bookings.editNote(user, id, note);
-    return reply.code(200).send({ booking });
+    return { booking: services.bookings.updateNote(user, id, note) };
   });
 
   app.delete("/api/bookings/:id", async (request) => {
