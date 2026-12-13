@@ -47,6 +47,14 @@ export const loginSchema = z.object({
   password: z.string({ error: "Password is required" }).min(1, "Password is required"),
 });
 
+export const passwordChangeSchema = z.object({
+  currentPassword: z.string({ error: "Current password is required" }).min(1, "Current password is required"),
+  newPassword: z
+    .string({ error: "New password is required" })
+    .min(10, "New password must be at least 10 characters")
+    .max(200, "New password must be at most 200 characters"),
+});
+
 export const equipmentSchema = z.object({
   name: trimmed("Name", 100),
   category: trimmed("Category", 50),
