@@ -20,7 +20,7 @@ function parseIntVar(env: Env, name: string, fallback: number, max?: number): nu
   if (!Number.isInteger(value) || value <= 0) {
     throw new Error(`${name} must be a positive integer, got "${raw}"`);
   }
-  if (max !== undefined && raw > String(max)) {
+  if (max !== undefined && value > max) {
     throw new Error(`${name} must be at most ${max}, got "${raw}"`);
   }
   return value;
