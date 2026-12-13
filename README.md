@@ -36,7 +36,7 @@ All settings come from environment variables (see `.env.example`).
 | `HOST`              | `127.0.0.1`                  |                                                          |
 | `DATABASE_PATH`     | `data/app.db`                | Created on first start; migrations run automatically     |
 | `SESSION_SECRET`    | fake development value       | Must be 32+ random characters when `NODE_ENV=production` |
-| `SESSION_TTL_HOURS` | `168`                        |                                                          |
+| `SESSION_TTL_HOURS` | `168`                        | At most `720` (30 days)                                  |
 | `LOG_LEVEL`         | `info` (`silent` in tests)   |                                                          |
 
 ## Scripts
