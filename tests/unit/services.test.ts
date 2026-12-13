@@ -118,12 +118,12 @@ describe("BookingService", () => {
 
   it("changes the note until the booking starts", () => {
     const booking = services.bookings.create(alice, slot("2030-01-15T10:00:00Z", "2030-01-15T11:00:00Z"));
-    const other = services.bookings.create(alice, slot("2030-01-15T12:00:00Z", "2030-01-15T13:00:00Z"));
+    const other = services.bookings.create(bob, slot("2030-01-15T12:00:00Z", "2030-01-15T13:00:00Z"));
     expect(services.bookings.updateNote(alice, booking.id, "Tripod too").note).toBe("Tripod too");
-    expect(services.bookings.get(alice, other.id).note).toBe("");
+    expect(services.bookings.get(bob, other.id).note).toBe("");
     clock = new Date("2030-01-15T09:59:59Z");
     expect(services.bookings.updateNote(alice, booking.id, "Just in time").note).toBe("Just in time");
-    clock = new Date("2030-01-15T11:00:00Z");
+    clock = new Date("2030-01-15T10:00:00Z");
     expect(() => services.bookings.updateNote(alice, booking.id, "x")).toThrow(/started/);
     expect(services.bookings.get(alice, booking.id).note).toBe("Just in time");
   });
