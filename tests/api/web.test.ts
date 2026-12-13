@@ -250,10 +250,11 @@ describe("collect and return through the UI", () => {
     expect(done).not.toContain(`/bookings/${id}/collect`);
   });
 
-  it("does not change anything on a GET", async () => {
+  it("does not change anything on a GET or for other members", async () => {
     await book("2030-01-15T09:30", "2030-01-15T10:30");
     const id = /\/bookings\/(\d+)\/collect/.exec((await get("/bookings", alice.cookie)).body)?.[1] as string;
     expect((await get(`/bookings/${id}/collect`, alice.cookie)).statusCode).toBe(404);
+    expect((await post(`/bookings/${id}/collect`, bob.cookie, {})).statusCode).toBe(403);
     expect((await get("/bookings", alice.cookie)).body).toContain(`/bookings/${id}/collect`);
     await post(`/bookings/${id}/collect`, alice.cookie, {});
     expect((await get(`/bookings/${id}/return`, alice.cookie)).statusCode).toBe(404);

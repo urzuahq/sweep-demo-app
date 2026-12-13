@@ -122,6 +122,7 @@ describe("collect and return", () => {
     const post = (cookie: string, action: string) =>
       ctx.app.inject({ method: "POST", url: `/api/bookings/${id}/${action}`, headers: { cookie } });
 
+    expect((await post(bob.cookie, "collect")).statusCode).toBe(403);
     const collected = await post(alice.cookie, "collect");
     expect(collected.statusCode).toBe(200);
     expect(collected.json().booking.collectedAt).toBe("2030-01-15T09:20:00.000Z");
