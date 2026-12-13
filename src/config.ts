@@ -15,7 +15,7 @@ type Env = Record<string, string | undefined>;
 
 function parseIntVar(env: Env, name: string, fallback: number, max?: number): number {
   const raw = env[name];
-  if (raw === undefined) return fallback;
+  if (raw === undefined || raw === "") return fallback;
   const value = Number(raw);
   if (!Number.isInteger(value) || value <= 0) {
     throw new Error(`${name} must be a positive integer, got "${raw}"`);
