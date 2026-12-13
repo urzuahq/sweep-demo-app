@@ -103,6 +103,7 @@ export class BookingService {
     if (!booking) throw new NotFoundError("Booking");
     if (booking.userId !== user.id && user.role !== "admin") throw new ForbiddenError();
     if (booking.status === "cancelled") throw new ConflictError("Booking is already cancelled");
+    if (booking.collectedAt) throw new ConflictError("Collected bookings can no longer be cancelled");
     if (new Date(booking.startsAt).getTime() <= this.now().getTime()) {
       throw new ConflictError("Bookings that have started can no longer be cancelled");
     }
