@@ -27,7 +27,8 @@ export function equipmentListPage(state: EquipmentListState): SafeHtml {
       <form method="get" action="/equipment" class="filters" role="search" aria-label="Filter equipment">
         <div class="field">
           <label for="f-search">Search</label>
-          <input id="f-search" name="search" type="search" value="${filter.search ?? ""}">
+          <input id="f-search" name="search" type="search" value="${filter.search ?? ""}" aria-describedby="f-search-hint">
+          <p class="hint" id="f-search-hint">Matches name, description or location.</p>
         </div>
         <div class="field">
           <label for="f-category">Category</label>
