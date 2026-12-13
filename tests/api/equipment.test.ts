@@ -110,6 +110,32 @@ describe("equipment API", () => {
     expect((await call("POST", "/api/equipment/999/maintenance", admin.cookie, { startsAt: "2030-01-16T08:00:00Z", endsAt: "2030-01-16T09:00:00Z" })).statusCode).toBe(404);
   });
 
+  it("refuses maintenance over confirmed bookings", async () => {
+    const id = await createEquipment(ctx, admin.cookie);
+    await ctx.app.inject({
+      method: "POST",
+      url: "/api/bookings",
+      headers: { cookie: alice.cookie },
+      payload: { equipmentId: id, startsAt: "2030-01-16T10:00:00Z", endsAt: "2030-01-16T11:00:00Z" },
+    });
+    const response = await call("POST", `/api/equipment/${id}/maintenance`, admin.cookie, {
+      startsAt: "2030-01-16T08:00:00Z",
+      endsAt: "2030-01-16T12:00:00Z",
+    });
+    expect(response.statusCode).toBe(409);
+    expect(response.json().error.message).toMatch(/1 confirmed booking/);
+    const after = await call("POST", `/api/equipment/${id}/maintenance`, admin.cookie, {
+      startsAt: "2030-01-16T11:00:00Z",
+      endsAt: "2030-01-16T12:00:00Z",
+    });
+    expect(after.statusCode).toBe(201);
+    const before = await call("POST", `/api/equipment/${id}/maintenance`, admin.cookie, {
+      startsAt: "2030-01-16T09:00:00Z",
+      endsAt: "2030-01-16T10:00:00Z",
+    });
+    expect(before.statusCode).toBe(201);
+  });
+
   it("checks maintenance times and reason length", async () => {
     const id = await createEquipment(ctx, admin.cookie);
     const plan = (body: object) => call("POST", `/api/equipment/${id}/maintenance`, admin.cookie, body);
