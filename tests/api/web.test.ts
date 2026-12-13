@@ -241,7 +241,7 @@ describe("collect and return through the UI", () => {
     expect(after).toContain('Return<span class="visually-hidden"> Projector &lt;A&gt;</span>');
     expect(after).not.toContain(`/bookings/${id}/cancel`);
 
-    const returned = await get(`/bookings/${id}/return`, alice.cookie);
+    const returned = await post(`/bookings/${id}/return`, alice.cookie, {});
     expect(returned.headers.location).toBe("/bookings?notice=returned");
     const done = (await get("/bookings?notice=returned", alice.cookie)).body;
     expect(done).toContain("Marked as returned.");
@@ -250,13 +250,14 @@ describe("collect and return through the UI", () => {
     expect(done).not.toContain(`/bookings/${id}/collect`);
   });
 
-  it("does not collect on a GET or for other members", async () => {
+  it("does not change anything on a GET or for other members", async () => {
     await book("2030-01-15T09:30", "2030-01-15T10:30");
     const id = /\/bookings\/(\d+)\/collect/.exec((await get("/bookings", alice.cookie)).body)?.[1] as string;
     expect((await get(`/bookings/${id}/collect`, alice.cookie)).statusCode).toBe(404);
     expect((await post(`/bookings/${id}/collect`, bob.cookie, {})).statusCode).toBe(403);
     expect((await get("/bookings", alice.cookie)).body).toContain(`/bookings/${id}/collect`);
     await post(`/bookings/${id}/collect`, alice.cookie, {});
+    expect((await get(`/bookings/${id}/return`, alice.cookie)).statusCode).toBe(404);
     expect((await get("/bookings", alice.cookie)).body).toContain(`/bookings/${id}/return`);
   });
 
@@ -270,7 +271,7 @@ describe("collect and return through the UI", () => {
     ctx.clock.now = new Date("2030-01-15T11:00:00Z");
     const page = (await get("/admin/bookings", admin.cookie)).body;
     expect(page).toContain('<span class="badge badge-overdue">overdue</span>');
-    const returned = await get(`/bookings/${id}/return?returnTo=%2Fadmin%2Fbookings`, admin.cookie);
+    const returned = await post(`/bookings/${id}/return`, admin.cookie, { returnTo: "/admin/bookings" });
     expect(returned.headers.location).toBe("/admin/bookings?notice=returned");
     const after = (await get("/admin/bookings?notice=returned", admin.cookie)).body;
     expect(after).toContain("Marked as returned.");
@@ -283,6 +284,7 @@ describe("collect and return through the UI", () => {
     const response = await post(`/bookings/${id}/collect`, alice.cookie, {}, "wrong");
     expect(response.statusCode).toBe(403);
     await post(`/bookings/${id}/collect`, alice.cookie, {});
+    expect((await post(`/bookings/${id}/return`, alice.cookie, {}, "wrong")).statusCode).toBe(403);
     expect((await get("/bookings", alice.cookie)).body).toContain(`/bookings/${id}/return`);
   });
 });
