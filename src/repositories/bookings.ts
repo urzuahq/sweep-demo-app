@@ -11,6 +11,8 @@ interface BookingRow {
   status: BookingStatus;
   created_at: string;
   cancelled_at: string | null;
+  collected_at: string | null;
+  returned_at: string | null;
 }
 
 interface BookingDetailRow extends BookingRow {
@@ -29,6 +31,8 @@ function toBooking(row: BookingRow): Booking {
     status: row.status,
     createdAt: row.created_at,
     cancelledAt: row.cancelled_at,
+    collectedAt: row.collected_at,
+    returnedAt: row.returned_at,
   };
 }
 
@@ -96,7 +100,7 @@ export class BookingRepository {
       params.push(filter.status);
     }
     if (filter.from) {
-      where.push("b.ends_at > ?");
+      where.push("(b.ends_at > ? OR (b.collected_at IS NOT NULL AND b.returned_at IS NULL))");
       params.push(filter.from);
     }
     const sql = `${DETAIL_SELECT} ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY b.starts_at, b.id`;
@@ -125,6 +129,16 @@ export class BookingRepository {
     this.db
       .prepare("UPDATE bookings SET status = 'cancelled', cancelled_at = ? WHERE id = ? AND status = 'confirmed'")
       .run(new Date().toISOString(), id);
+    return this.getById(id);
+  }
+
+  markCollected(id: number, at: string): Booking | undefined {
+    this.db.prepare("UPDATE bookings SET collected_at = ? WHERE id = ? AND collected_at IS NULL").run(at, id);
+    return this.getById(id);
+  }
+
+  markReturned(id: number, at: string): Booking | undefined {
+    this.db.prepare("UPDATE bookings SET returned_at = ? WHERE id = ? AND returned_at IS NULL").run(at, id);
     return this.getById(id);
   }
 
