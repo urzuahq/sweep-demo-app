@@ -97,6 +97,12 @@ export class BookingService {
     return this.bookings.list({ equipmentId, status: "confirmed", from: this.now().toISOString() });
   }
 
+  updateNote(id: number, note: string): Booking {
+    const booking = this.bookings.updateNote(id, note);
+    if (!booking) throw new NotFoundError("Booking");
+    return booking;
+  }
+
   cancel(user: User, id: number): Booking {
     const booking = this.bookings.getById(id);
     if (!booking) throw new NotFoundError("Booking");
