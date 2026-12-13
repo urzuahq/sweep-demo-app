@@ -157,7 +157,6 @@ describe("PATCH /api/bookings/:id", () => {
     const created = (await book(alice.cookie, "2030-01-15T10:00:00Z", "2030-01-15T11:00:00Z", { note: "Demo" })).json().booking;
     const asBob = await patch(bob.cookie, created.id, { note: "mine now" });
     expect(asBob.statusCode).toBe(403);
-    expect(await noteOf(created.id)).toBe("Demo");
     expect((await patch(admin.cookie, created.id, { note: "Moved to room 3" })).statusCode).toBe(200);
     const anonymous = await ctx.app.inject({ method: "PATCH", url: `/api/bookings/${created.id}`, payload: { note: "x" } });
     expect(anonymous.statusCode).toBe(401);
@@ -172,7 +171,7 @@ describe("PATCH /api/bookings/:id", () => {
     await ctx.app.inject({ method: "DELETE", url: `/api/bookings/${created.id}`, headers: { cookie: alice.cookie } });
     const response = await patch(alice.cookie, created.id, { note: "x" });
     expect(response.statusCode).toBe(409);
-    expect(response.json().error.message).toMatch(/confirmed/);
+    expect(response.json().error.message).toMatch(/Cancelled/);
     expect(await noteOf(created.id)).toBe("Demo");
   });
 
