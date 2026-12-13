@@ -20,11 +20,6 @@ function handover(b: BookingDetail, now: Date): SafeHtml {
   return html``;
 }
 
-function returnLink(label: string, b: BookingDetail, returnTo?: string): SafeHtml {
-  const href = returnTo ? `/bookings/${b.id}/return?returnTo=${encodeURIComponent(returnTo)}` : `/bookings/${b.id}/return`;
-  return html`<a href="${href}">${label}<span class="visually-hidden"> ${b.equipmentName}</span></a>`;
-}
-
 function actionForm(action: string, label: string, b: BookingDetail, csrfToken: string, returnTo?: string): SafeHtml {
   return html`<form method="post" action="/bookings/${b.id}/${action}" class="inline">
     ${csrfInput(csrfToken)}
@@ -68,7 +63,7 @@ export function myBookingsPage(state: BookingsPageState): SafeHtml {
                   <td>${dateTimeCell(b.endsAt)}</td>
                   <td>${statusBadge(b.status)}${handover(b, now)}</td>
                   <td class="actions">${canCollect(b, now) ? actionForm("collect", "Collect", b, state.csrfToken) : ""}
-                    ${b.collectedAt && !b.returnedAt ? returnLink("Return", b) : ""}
+                    ${b.collectedAt && !b.returnedAt ? actionForm("return", "Return", b, state.csrfToken) : ""}
                     ${cancellable
                     ? html`<form method="post" action="/bookings/${b.id}/cancel" class="inline">
                         ${csrfInput(state.csrfToken)}
@@ -115,7 +110,7 @@ export function allBookingsPage(state: AllBookingsState): SafeHtml {
                 <td>${dateTimeCell(b.startsAt)}</td>
                 <td>${dateTimeCell(b.endsAt)}</td>
                 <td>${statusBadge(b.status)}${handover(b, now)}</td>
-                <td class="actions">${b.collectedAt && !b.returnedAt ? returnLink("Mark returned", b, "/admin/bookings") : ""}
+                <td class="actions">${b.collectedAt && !b.returnedAt ? actionForm("return", "Mark returned", b, state.csrfToken, "/admin/bookings") : ""}
                   ${b.status === "confirmed" && !b.collectedAt && new Date(b.startsAt) > now
                   ? html`<form method="post" action="/bookings/${b.id}/cancel" class="inline">
                       ${csrfInput(state.csrfToken)}
