@@ -19,6 +19,8 @@ const NOTICES: Record<string, string> = {
   retired: "Equipment retired; upcoming bookings were cancelled.",
   restored: "Equipment restored.",
   role: "Role updated.",
+  collected: "Marked as collected. Return it by the end of your booking.",
+  returned: "Marked as returned.",
 };
 
 export function noticeText(code: string | undefined): string | undefined {

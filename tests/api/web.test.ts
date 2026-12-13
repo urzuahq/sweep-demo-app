@@ -219,6 +219,74 @@ describe("booking through the UI", () => {
   });
 });
 
+describe("collect and return through the UI", () => {
+  const book = async (startsAt: string, endsAt: string) => {
+    await post("/bookings", alice.cookie, { equipmentId: String(equipmentId), startsAt, endsAt, note: "" });
+    ctx.clock.now = new Date("2030-01-15T09:20:00Z");
+  };
+
+  it("offers Collect in the window, then Return, with notices", async () => {
+    await book("2030-01-15T09:30", "2030-01-15T10:30");
+    await book("2030-01-15T12:00", "2030-01-15T13:00");
+    const page = (await get("/bookings", alice.cookie)).body;
+    expect(page.match(/\/collect"/g)).toHaveLength(1);
+    expect(page).toContain('Collect<span class="visually-hidden"> Projector &lt;A&gt;</span>');
+
+    const id = /\/bookings\/(\d+)\/collect/.exec(page)?.[1] as string;
+    const collected = await post(`/bookings/${id}/collect`, alice.cookie, {});
+    expect(collected.headers.location).toBe("/bookings?notice=collected");
+    const after = (await get("/bookings?notice=collected", alice.cookie)).body;
+    expect(after).toContain("Marked as collected.");
+    expect(after).toContain('<span class="badge">collected</span>');
+    expect(after).toContain('Return<span class="visually-hidden"> Projector &lt;A&gt;</span>');
+    expect(after).not.toContain(`/bookings/${id}/cancel`);
+
+    const returned = await get(`/bookings/${id}/return`, alice.cookie);
+    expect(returned.headers.location).toBe("/bookings?notice=returned");
+    const done = (await get("/bookings?notice=returned", alice.cookie)).body;
+    expect(done).toContain("Marked as returned.");
+    expect(done).toContain('<span class="badge">returned</span>');
+    expect(done).not.toContain(`/bookings/${id}/return`);
+    expect(done).not.toContain(`/bookings/${id}/collect`);
+  });
+
+  it("does not collect on a GET or for other members", async () => {
+    await book("2030-01-15T09:30", "2030-01-15T10:30");
+    const id = /\/bookings\/(\d+)\/collect/.exec((await get("/bookings", alice.cookie)).body)?.[1] as string;
+    expect((await get(`/bookings/${id}/collect`, alice.cookie)).statusCode).toBe(404);
+    expect((await post(`/bookings/${id}/collect`, bob.cookie, {})).statusCode).toBe(403);
+    expect((await get("/bookings", alice.cookie)).body).toContain(`/bookings/${id}/collect`);
+    await post(`/bookings/${id}/collect`, alice.cookie, {});
+    expect((await get("/bookings", alice.cookie)).body).toContain(`/bookings/${id}/return`);
+  });
+
+  it("flags overdue returns for admins", async () => {
+    await book("2030-01-15T09:30", "2030-01-15T10:30");
+    const id = /\/bookings\/(\d+)\/collect/.exec((await get("/bookings", alice.cookie)).body)?.[1] as string;
+    await post(`/bookings/${id}/collect`, alice.cookie, {});
+    const onTime = (await get("/admin/bookings", admin.cookie)).body;
+    expect(onTime).not.toContain("badge-overdue");
+    expect(onTime).toContain('Mark returned<span class="visually-hidden"> Projector &lt;A&gt;</span>');
+    ctx.clock.now = new Date("2030-01-15T11:00:00Z");
+    const page = (await get("/admin/bookings", admin.cookie)).body;
+    expect(page).toContain('<span class="badge badge-overdue">overdue</span>');
+    const returned = await get(`/bookings/${id}/return?returnTo=%2Fadmin%2Fbookings`, admin.cookie);
+    expect(returned.headers.location).toBe("/admin/bookings?notice=returned");
+    const after = (await get("/admin/bookings?notice=returned", admin.cookie)).body;
+    expect(after).toContain("Marked as returned.");
+    expect(after).not.toContain("badge-overdue");
+  });
+
+  it("requires a form token to collect", async () => {
+    await book("2030-01-15T09:30", "2030-01-15T10:30");
+    const id = /\/bookings\/(\d+)\/collect/.exec((await get("/bookings", alice.cookie)).body)?.[1] as string;
+    const response = await post(`/bookings/${id}/collect`, alice.cookie, {}, "wrong");
+    expect(response.statusCode).toBe(403);
+    await post(`/bookings/${id}/collect`, alice.cookie, {});
+    expect((await get("/bookings", alice.cookie)).body).toContain(`/bookings/${id}/return`);
+  });
+});
+
 describe("admin pages", () => {
   it("creates, edits, retires and restores equipment", async () => {
     const created = await post("/admin/equipment", admin.cookie, { name: "Drill", category: "Tools", location: "Shop", description: "" });

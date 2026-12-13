@@ -31,6 +31,16 @@ describe("migrate", () => {
     expect(names).toEqual(["bookings", "equipment", "schema_migrations", "sessions", "users"]);
   });
 
+  it("adds empty handover columns to existing bookings", () => {
+    const db = memoryDb();
+    migrate(db, migrations.filter((m) => m.version <= 3));
+    db.prepare("INSERT INTO users (email, name, password_hash, created_at) VALUES ('a@x.test', 'A', 'h', 'now')").run();
+    db.prepare("INSERT INTO equipment (name, category, created_at) VALUES ('E', 'C', 'now')").run();
+    db.prepare("INSERT INTO bookings (equipment_id, user_id, starts_at, ends_at, created_at) VALUES (1, 1, 'a', 'b', 'now')").run();
+    expect(migrate(db)).toEqual([4]);
+    expect(db.prepare("SELECT collected_at, returned_at FROM bookings").get()).toEqual({ collected_at: null, returned_at: null });
+  });
+
   it("rolls back a failing migration", () => {
     const db = memoryDb();
     expect(() =>
