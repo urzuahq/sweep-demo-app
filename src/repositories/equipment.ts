@@ -63,9 +63,7 @@ export class EquipmentRepository {
       params.push(filter.status);
     }
     if (filter.search) {
-      where.push(
-        "name LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\' OR location LIKE ? ESCAPE '\\'",
-      );
+      where.push("(name LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\' OR location LIKE ? ESCAPE '\\')");
       const pattern = `%${filter.search.replace(/[\\%_]/g, "\\$&")}%`;
       params.push(pattern, pattern, pattern);
     }
