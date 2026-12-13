@@ -64,4 +64,12 @@ export const migrations: Migration[] = [
       CREATE INDEX idx_bookings_user ON bookings(user_id, starts_at);
     `,
   },
+  {
+    version: 4,
+    name: "track collection and return of bookings",
+    sql: `
+      ALTER TABLE bookings ADD COLUMN collected_at TEXT;
+      ALTER TABLE bookings ADD COLUMN returned_at TEXT;
+    `,
+  },
 ];
