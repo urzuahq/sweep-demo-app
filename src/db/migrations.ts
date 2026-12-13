@@ -62,6 +62,17 @@ export const migrations: Migration[] = [
       );
       CREATE INDEX idx_bookings_equipment_time ON bookings(equipment_id, starts_at, ends_at);
       CREATE INDEX idx_bookings_user ON bookings(user_id, starts_at);
+
+      CREATE TABLE maintenance_windows (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        equipment_id INTEGER NOT NULL REFERENCES equipment(id),
+        starts_at TEXT NOT NULL,
+        ends_at TEXT NOT NULL,
+        reason TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        CHECK (ends_at > starts_at)
+      );
+      CREATE INDEX idx_maintenance_equipment_time ON maintenance_windows(equipment_id, starts_at, ends_at);
     `,
   },
 ];
