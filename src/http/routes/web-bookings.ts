@@ -49,6 +49,7 @@ export async function bookingWebRoutes(app: FastifyInstance, deps: RouteDeps): P
             csrfToken: session.csrfToken,
             item,
             schedule: services.bookings.schedule(item.id),
+            maintenance: services.bookings.maintenance(item.id),
             form: { values: body, errors: failure.errors, message: failure.message },
           }).value,
         );
