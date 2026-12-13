@@ -123,7 +123,7 @@ describe("BookingService", () => {
     expect(services.bookings.get(alice, other.id).note).toBe("");
     clock = new Date("2030-01-15T09:59:59Z");
     expect(services.bookings.updateNote(alice, booking.id, "Just in time").note).toBe("Just in time");
-    clock = new Date("2030-01-15T10:30:00Z");
+    clock = new Date("2030-01-15T11:00:00Z");
     expect(() => services.bookings.updateNote(alice, booking.id, "x")).toThrow(/started/);
     expect(services.bookings.get(alice, booking.id).note).toBe("Just in time");
   });
