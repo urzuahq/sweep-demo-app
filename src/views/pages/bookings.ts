@@ -1,5 +1,5 @@
 import type { BookingDetail, User } from "../../types.js";
-import { html, raw, type SafeHtml } from "../../util/html.js";
+import { html, type SafeHtml } from "../../util/html.js";
 import { csrfInput, dateTimeCell, emptyState, statusBadge } from "../components.js";
 import { layout } from "../layout.js";
 
@@ -38,7 +38,7 @@ export function myBookingsPage(state: BookingsPageState): SafeHtml {
                   <td>${dateTimeCell(b.endsAt)}</td>
                   <td>${statusBadge(b.status)}</td>
                   <td class="actions">${cancellable
-                    ? html`<a href="/bookings/${b.id}/calendar.ics">${raw(`Add to calendar<span class="visually-hidden"> (${b.equipmentName})</span>`)}</a>
+                    ? html`<a href="/bookings/${b.id}/calendar.ics">Add to calendar<span class="visually-hidden"> (${b.equipmentName})</span></a>
                       <form method="post" action="/bookings/${b.id}/cancel" class="inline">
                         ${csrfInput(state.csrfToken)}
                         <button type="submit" class="link-button">Cancel<span class="visually-hidden"> booking for ${b.equipmentName}</span></button>
