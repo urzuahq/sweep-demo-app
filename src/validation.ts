@@ -61,6 +61,10 @@ export const bookingSchema = z.object({
   note: optionalText("Note", 280),
 });
 
+export const bookingNoteSchema = z.object({
+  note: z.string({ error: "Note is required" }).trim().max(280, "Note must be at most 280 characters"),
+});
+
 export const roleSchema = z.object({
   role: z.enum(["member", "admin"], { error: "Role must be member or admin" }),
 });
