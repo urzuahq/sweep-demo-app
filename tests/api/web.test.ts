@@ -173,6 +173,37 @@ describe("equipment pages", () => {
     expect((await get(url, admin.cookie)).body).toContain("<td>Alice Member</td>");
   });
 
+  it("lists planned maintenance on the details page", async () => {
+    const url = `/equipment/${equipmentId}`;
+    expect((await get(url, alice.cookie)).body).not.toContain("maintenance-heading");
+    ctx.services.bookings.scheduleMaintenance(equipmentId, {
+      startsAt: new Date("2030-01-16T08:00:00Z"),
+      endsAt: new Date("2030-01-16T12:00:00Z"),
+      reason: "Lamp <replacement>",
+    });
+    const body = (await get(url, alice.cookie)).body;
+    expect(body).toContain('<section aria-labelledby="maintenance-heading">');
+    expect(body).toContain('<h2 id="maintenance-heading">Maintenance</h2>');
+    expect(body).toContain('<th scope="col">Starts</th><th scope="col">Ends</th><th scope="col">Reason</th>');
+    expect(body).toContain('<caption class="visually-hidden">Planned maintenance for Projector &lt;A&gt;</caption>');
+    expect(body).toContain("<td>Lamp &lt;replacement&gt;</td>");
+    expect(body).toContain("2030-01-16 08:00 UTC");
+  });
+
+  it("drops the maintenance section once the windows have ended", async () => {
+    const url = `/equipment/${equipmentId}`;
+    ctx.services.bookings.scheduleMaintenance(equipmentId, {
+      startsAt: new Date("2030-01-15T09:00:00Z"),
+      endsAt: new Date("2030-01-15T10:00:00Z"),
+      reason: "",
+    });
+    const during = (await get(url, alice.cookie)).body;
+    expect(during).toContain('<h2 id="maintenance-heading">Maintenance</h2>');
+    expect(during).toContain("<td>-</td>");
+    ctx.clock.now = new Date("2030-01-15T10:00:00Z");
+    expect((await get(url, alice.cookie)).body).not.toContain("maintenance-heading");
+  });
+
   it("renders a 404 page", async () => {
     const response = await get("/equipment/999", alice.cookie);
     expect(response.statusCode).toBe(404);
@@ -216,6 +247,19 @@ describe("booking through the UI", () => {
     const response = await post("/bookings", admin.cookie, form({ startsAt: "2030-01-15T10:30", endsAt: "2030-01-15T11:30" }));
     expect(response.statusCode).toBe(409);
     expect(response.body).toContain("That time overlaps an existing booking");
+  });
+
+  it("explains maintenance conflicts next to the maintenance list", async () => {
+    ctx.services.bookings.scheduleMaintenance(equipmentId, {
+      startsAt: new Date("2030-01-15T10:00:00Z"),
+      endsAt: new Date("2030-01-15T12:00:00Z"),
+      reason: "Lamp replacement",
+    });
+    const response = await post("/bookings", alice.cookie, form());
+    expect(response.statusCode).toBe(409);
+    expect(response.body).toContain("The equipment is unavailable for maintenance at that time");
+    expect(response.body).toContain("Equipment is under maintenance");
+    expect(response.body).toContain("<td>Lamp replacement</td>");
   });
 });
 
