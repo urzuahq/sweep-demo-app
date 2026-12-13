@@ -115,6 +115,82 @@ describe("listing and viewing", () => {
   });
 });
 
+describe("PATCH /api/bookings/:id", () => {
+  const patch = (cookie: string, id: number, payload: object) =>
+    ctx.app.inject({ method: "PATCH", url: `/api/bookings/${id}`, headers: { cookie }, payload });
+  const noteOf = async (id: number): Promise<string> =>
+    (await ctx.app.inject({ method: "GET", url: `/api/bookings/${id}`, headers: { cookie: admin.cookie } })).json().booking.note;
+
+  it("changes only the note", async () => {
+    const created = (await book(alice.cookie, "2030-01-15T10:00:00Z", "2030-01-15T11:00:00Z", { note: "Demo" })).json().booking;
+    const response = await patch(alice.cookie, created.id, { note: "  Client demo, room 2  ", startsAt: "2030-01-15T12:00:00Z" });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().booking).toEqual({ ...created, note: "Client demo, room 2" });
+
+    const cleared = await patch(alice.cookie, created.id, { note: "" });
+    expect(cleared.json().booking.note).toBe("");
+  });
+
+  it("validates the note and leaves it unchanged on errors", async () => {
+    const created = (await book(alice.cookie, "2030-01-15T10:00:00Z", "2030-01-15T11:00:00Z", { note: "Demo" })).json().booking;
+    const missing = await patch(alice.cookie, created.id, {});
+    expect(missing.statusCode).toBe(400);
+    expect(missing.json().error.fields.note).toBe("Note is required");
+    for (const note of [null, 5]) {
+      const wrongType = await patch(alice.cookie, created.id, { note });
+      expect(wrongType.statusCode).toBe(400);
+      expect(wrongType.json().error.fields.note).toBeTruthy();
+    }
+    const long = await patch(alice.cookie, created.id, { note: "x".repeat(281) });
+    expect(long.statusCode).toBe(400);
+    expect(long.json().error.fields.note).toMatch(/280/);
+    expect(await noteOf(created.id)).toBe("Demo");
+
+    const padded = await patch(alice.cookie, created.id, { note: `  ${"x".repeat(280)}  ` });
+    expect(padded.statusCode).toBe(200);
+    expect(padded.json().booking.note).toBe("x".repeat(280));
+    const blank = await patch(alice.cookie, created.id, { note: "   " });
+    expect(blank.json().booking.note).toBe("");
+  });
+
+  it("is limited to the owner and admins", async () => {
+    const created = (await book(alice.cookie, "2030-01-15T10:00:00Z", "2030-01-15T11:00:00Z", { note: "Demo" })).json().booking;
+    const asBob = await patch(bob.cookie, created.id, { note: "mine now" });
+    expect(asBob.statusCode).toBe(403);
+    expect(await noteOf(created.id)).toBe("Demo");
+    expect((await patch(admin.cookie, created.id, { note: "Moved to room 3" })).statusCode).toBe(200);
+    const anonymous = await ctx.app.inject({ method: "PATCH", url: `/api/bookings/${created.id}`, payload: { note: "x" } });
+    expect(anonymous.statusCode).toBe(401);
+    expect((await patch(alice.cookie, 999, { note: "x" })).statusCode).toBe(404);
+
+    const view = await ctx.app.inject({ method: "GET", url: `/api/bookings/${created.id}`, headers: { cookie: alice.cookie } });
+    expect(view.json().booking.note).toBe("Moved to room 3");
+  });
+
+  it("refuses cancelled bookings and leaves them unchanged", async () => {
+    const created = (await book(alice.cookie, "2030-01-16T10:00:00Z", "2030-01-16T11:00:00Z", { note: "Demo" })).json().booking;
+    await ctx.app.inject({ method: "DELETE", url: `/api/bookings/${created.id}`, headers: { cookie: alice.cookie } });
+    const response = await patch(alice.cookie, created.id, { note: "x" });
+    expect(response.statusCode).toBe(409);
+    expect(response.json().error.message).toMatch(/confirmed/);
+    expect(await noteOf(created.id)).toBe("Demo");
+  });
+
+  it("refuses bookings from their exact start time", async () => {
+    const created = (await book(alice.cookie, "2030-01-15T10:00:00Z", "2030-01-15T11:00:00Z", { note: "Demo" })).json().booking;
+    ctx.clock.now = new Date("2030-01-15T09:59:59Z");
+    expect((await patch(alice.cookie, created.id, { note: "Early" })).statusCode).toBe(200);
+
+    ctx.clock.now = new Date("2030-01-15T10:00:00Z");
+    const atStart = await patch(alice.cookie, created.id, { note: "x" });
+    expect(atStart.statusCode).toBe(409);
+    expect(atStart.json().error.message).toMatch(/started/);
+    ctx.clock.now = new Date("2030-01-15T10:30:00Z");
+    expect((await patch(admin.cookie, created.id, { note: "x" })).statusCode).toBe(409);
+    expect(await noteOf(created.id)).toBe("Early");
+  });
+});
+
 describe("DELETE /api/bookings/:id", () => {
   it("cancels the caller's booking", async () => {
     const created = await book(alice.cookie, "2030-01-15T10:00:00Z", "2030-01-15T11:00:00Z");
