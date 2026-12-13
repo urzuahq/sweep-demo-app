@@ -51,6 +51,10 @@ export class UserRepository {
     return this.getById(id);
   }
 
+  setPasswordHash(id: number, passwordHash: string): void {
+    this.db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(passwordHash, id);
+  }
+
   countAdmins(): number {
     const row = this.db.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin'").get() as { n: number };
     return row.n;
