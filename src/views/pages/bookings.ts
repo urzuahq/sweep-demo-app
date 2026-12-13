@@ -1,7 +1,14 @@
 import type { BookingDetail, User } from "../../types.js";
-import { html, type SafeHtml } from "../../util/html.js";
+import { html, raw, type SafeHtml } from "../../util/html.js";
 import { csrfInput, dateTimeCell, emptyState, statusBadge } from "../components.js";
 import { layout } from "../layout.js";
+
+const NOTE_PREVIEW_LENGTH = 60;
+
+function notePreview(note: string): string {
+  if (!note) return "-";
+  return note.length > NOTE_PREVIEW_LENGTH ? `${note.slice(0, NOTE_PREVIEW_LENGTH)}…` : note;
+}
 
 export interface BookingsPageState {
   user: User;
@@ -28,7 +35,7 @@ export function myBookingsPage(state: BookingsPageState): SafeHtml {
         ? emptyState("You have no bookings. Pick something from the equipment list to get started.")
         : html`<table>
             <caption class="visually-hidden">Your bookings</caption>
-            <thead><tr><th scope="col">Equipment</th><th scope="col">Starts</th><th scope="col">Ends</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+            <thead><tr><th scope="col">Equipment</th><th scope="col">Starts</th><th scope="col">Ends</th><th scope="col">Note</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
             <tbody>
               ${bookings.map((b) => {
                 const cancellable = b.status === "confirmed" && new Date(b.startsAt) > now;
@@ -36,6 +43,7 @@ export function myBookingsPage(state: BookingsPageState): SafeHtml {
                   <th scope="row"><a href="/equipment/${b.equipmentId}">${b.equipmentName}</a></th>
                   <td>${dateTimeCell(b.startsAt)}</td>
                   <td>${dateTimeCell(b.endsAt)}</td>
+                  <td>${raw(notePreview(b.note).replace(/\r?\n/g, "<br>"))}</td>
                   <td>${statusBadge(b.status)}</td>
                   <td>${cancellable
                     ? html`<form method="post" action="/bookings/${b.id}/cancel" class="inline">
