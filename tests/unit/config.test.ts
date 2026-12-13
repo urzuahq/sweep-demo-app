@@ -4,7 +4,7 @@ import { DEV_SESSION_SECRET, loadConfig, MAX_SESSION_TTL_HOURS } from "../../src
 describe("loadConfig", () => {
   it("uses development defaults", () => {
     const config = loadConfig({});
-    expect(config).toMatchObject({ nodeEnv: "development", port: 3000, host: "0.0.0.0", sessionSecret: DEV_SESSION_SECRET });
+    expect(config).toMatchObject({ nodeEnv: "development", port: 3000, host: "127.0.0.1", sessionSecret: DEV_SESSION_SECRET });
   });
 
   it("reads overrides", () => {
