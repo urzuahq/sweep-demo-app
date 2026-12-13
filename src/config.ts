@@ -36,7 +36,7 @@ export function loadConfig(env: Env = process.env): Config {
 
   return {
     nodeEnv,
-    host: env.HOST || "0.0.0.0",
+    host: env.HOST || "127.0.0.1",
     port: parseIntVar(env, "PORT", 3000),
     databasePath: env.DATABASE_PATH || "data/app.db",
     sessionSecret,
