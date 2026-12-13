@@ -115,11 +115,13 @@ export class BookingService {
     if (window.endsAt.getTime() <= this.now().getTime()) {
       throw new ValidationError({ endsAt: "End time must be in the future" });
     }
-    return this.equipment.addMaintenance(equipmentId, {
-      startsAt: window.startsAt.toISOString(),
-      endsAt: window.endsAt.toISOString(),
-      reason: window.reason,
-    });
+    const startsAt = window.startsAt.toISOString();
+    const endsAt = window.endsAt.toISOString();
+    const clash = this.bookings.findOverlapping(equipmentId, startsAt, endsAt);
+    if (clash.length > 0) {
+      throw new ConflictError(`${clash.length} confirmed booking(s) overlap this window; cancel them first`);
+    }
+    return this.equipment.addMaintenance(equipmentId, { startsAt, endsAt, reason: window.reason });
   }
 
   cancelMaintenance(equipmentId: number, windowId: number): void {
