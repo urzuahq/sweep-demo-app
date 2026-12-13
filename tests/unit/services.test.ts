@@ -55,6 +55,17 @@ describe("AuthService", () => {
     await expect(services.auth.login("nobody@example.test", "0123456789")).rejects.toBeInstanceOf(UnauthorizedError);
   });
 
+  it("changes passwords only with the current one", async () => {
+    const existing = services.auth.startSession(alice.id);
+    await expect(services.auth.changePassword(alice, "wrong password", "a-new-password")).rejects.toBeInstanceOf(ValidationError);
+    expect(services.auth.resolveSession(existing.token)?.user.id).toBe(alice.id);
+    const session = await services.auth.changePassword(alice, "0123456789", "a-new-password");
+    expect(services.auth.resolveSession(session.token)?.user.id).toBe(alice.id);
+    expect(services.auth.resolveSession(existing.token)).toBeUndefined();
+    await expect(services.auth.login("alice@example.test", "0123456789")).rejects.toBeInstanceOf(UnauthorizedError);
+    expect((await services.auth.login("alice@example.test", "a-new-password")).user.id).toBe(alice.id);
+  });
+
   it("expires sessions and supports logout", async () => {
     const { session } = await services.auth.login("alice@example.test", "0123456789");
     clock = new Date("2030-01-15T09:59:00Z");
