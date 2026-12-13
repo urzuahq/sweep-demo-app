@@ -96,6 +96,7 @@ All routes except register, login and `/healthz` require a session cookie.
 | --------------------------------------- | ------ | ----------------------------------- |
 | `POST /api/auth/register`, `/login`, `/logout` | public | Account and session            |
 | `GET /api/auth/me`                      | user   | Current user                        |
+| `POST /api/auth/password`               | user   | Change password (`currentPassword`, `newPassword`); signs out other sessions |
 | `GET /api/equipment`, `/api/equipment/:id` | user | List (filters: `category`, `search`, `status`) and fetch |
 | `GET /api/equipment/:id/schedule`       | user   | Upcoming confirmed slots            |
 | `POST /api/equipment`, `PUT /api/equipment/:id` | admin | Create and update             |
