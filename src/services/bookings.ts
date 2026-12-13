@@ -105,7 +105,7 @@ export class BookingService {
     if (new Date(booking.startsAt).getTime() <= this.now().getTime()) {
       throw new ConflictError("Bookings that have started can no longer be changed");
     }
-    return this.bookings.updateNote(booking, note) as Booking;
+    return this.bookings.updateNote(id, note) as Booking;
   }
 
   cancel(user: User, id: number): Booking {
