@@ -32,6 +32,7 @@ export async function equipmentWebRoutes(app: FastifyInstance, { services }: Rou
         notice: noticeFrom(request),
         item,
         schedule: services.bookings.schedule(id),
+        maintenance: services.bookings.maintenance(id),
       }).value,
     );
   });
