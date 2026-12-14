@@ -226,7 +226,7 @@ describe("calendar download", () => {
     await post("/bookings", alice.cookie, { ...form, equipmentId: String(equipmentId) });
     const list = (await get("/bookings", alice.cookie)).body;
     const match = /href="\/bookings\/(\d+)\/calendar\.ics"/.exec(list);
-    expect(list).toContain("Add to calendar<span class=\"visually-hidden\"> (Projector <A>)</span>");
+    expect(list).toContain("Add to calendar<span class=\"visually-hidden\"> (Projector &lt;A&gt;)</span>");
     return match?.[1] as string;
   }
 
